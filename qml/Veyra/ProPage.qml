@@ -62,7 +62,7 @@ VPage {
     }
     onTabChanged: Qt.callLater(() => stagger(tab === "quality" ? qualityCol : tab === "fg" ? fgCol
                                            : tab === "color" ? colourPanel.sectionColumn
-                                           : tab === "audio" ? audioCol : displayCol, 30, 460, 10))
+                                           : tab === "audio" ? audioCol : tab === "extra" ? extraCol : displayCol, 30, 460, 10))
 
     // M30: the NR layer card that was just added pops in; the number is reset
     // shortly after so a later rebuild of the list does not pop it again.
@@ -82,6 +82,7 @@ VPage {
         let target = ""
         if (chip.type === "frame-generation") { tab = "fg"; target = "list-fg-group" }
         else if (chip.type === "color") { tab = "color"; target = "" }
+        else if (chip.type === "sharpen") { tab = "extra"; target = "list-sharpen-stage" }
         else {
             tab = "quality"
             if (chip.type === "sr") target = "list-sr"
@@ -1221,7 +1222,8 @@ VPage {
                         { id: "fg", label: qsTr("补帧") },
                         { id: "color", label: qsTr("色彩") },
                         { id: "audio", label: qsTr("声音") },
-                        { id: "display", label: qsTr("显示") }
+                        { id: "display", label: qsTr("显示") },
+                        { id: "extra", label: "PureDark" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -1924,6 +1926,146 @@ VPage {
                         id: audioCol
                         Layout.fillWidth: true
                         visible: root.tab === "audio"
+                    }
+
+                    ColumnLayout {
+                        id: extraCol
+                        objectName: "extra-functions-tab"
+                        Layout.fillWidth: true
+                        visible: root.tab === "extra"
+                        spacing: 10
+                        Ps5GameSettings {}
+                        VAccordion {
+                            objectName: "native-dlss-card"
+                            Layout.fillWidth: true
+                            glyph: "sparkles"; hue: "#87C4FF"
+                            title: qsTr("原生 DLSS")
+                            summary: (veyra.preferences.nativeDlssEnabled ?? false) ? qsTr("1080p → 4K · 原生深度与运动矢量") : qsTr("已关闭")
+                            on: veyra.preferences.nativeDlssEnabled ?? false
+                            switchObjectName: "native-dlss-enable"
+                            onToggled: on => veyra.setPreference("nativeDlssEnabled", on)
+                            VRow {
+                                label: qsTr("模型")
+                                hintBelow: true
+                                hint: qsTr("仅用于游戏数据输入：带 jitter 的画面、同帧深度、运动矢量和 jitter 数值。普通视频不启用此功能。")
+                                VSelect {
+                                    title: qsTr("DLSS 模型")
+                                    options: [{id:"0",label:"DLSS 4 · K"},{id:"1",label:"DLSS 4.5 · M"},{id:"2",label:"DLSS 4.5 · L"}]
+                                    value: options[Number(veyra.preferences.nativeDlssModel ?? 0)].label
+                                    onPicked: id => veyra.setPreference("nativeDlssModel", Number(id))
+                                }
+                            }
+                        }
+                        VAccordion {
+                            objectName: "pd-framegen-card"
+                            Layout.fillWidth: true
+                            glyph: "display"; hue: "#87C4FF"
+                            title: qsTr("帧生成")
+                            on: veyra.preferences.stereoPdFrameGeneration ?? false
+                            summary: on ? pdFgMultiplierSelect.value + " · " + (veyra.pdFrameGenerationStatus || qsTr("等待游戏数据模式")) : qsTr("已关闭")
+                            switchObjectName: "pd-framegen-enable"
+                            onToggled: on => veyra.setPreference("stereoPdFrameGeneration", on)
+                            VRow {
+                                label: qsTr("帧生成后端")
+                                VSelect {
+                                    title: qsTr("帧生成后端")
+                                    options: [{id:"1",label:"DLSS FG"},{id:"2",label:"FSR FG"},{id:"3",label:"XeSS FG"}]
+                                    value: options[Math.max(0, Math.min(2, Number(veyra.preferences.stereoPdFgBackend ?? 1)-1))].label
+                                    onPicked: id => veyra.setPreference("stereoPdFgBackend", Number(id))
+                                }
+                            }
+                            VRow {
+                                label: qsTr("倍率")
+                                VSelect {
+                                    id: pdFgMultiplierSelect
+                                    objectName: "pd-framegen-multiplier"
+                                    title: qsTr("帧生成倍率")
+                                    readonly property bool fixed2x: Number(veyra.preferences.stereoPdFgBackend ?? 1) === 2
+                                    enabled: !fixed2x
+                                    options: fixed2x ? [{id:"2",label:"2×"}] :
+                                        [2,3,4,5,6].map(n => ({id:String(n), label:n+"×"}))
+                                    value: (fixed2x ? 2 : Number(veyra.preferences.stereoPdFgMultiplier ?? 2)) + "×"
+                                    onPicked: id => veyra.setPreference("stereoPdFgMultiplier", Number(id))
+                                }
+                            }
+                        }
+                        VAccordion {
+                            objectName: "pd-openxr-card"
+                            Layout.fillWidth: true
+                            glyph: "display"; hue: "#87C4FF"
+                            title: qsTr("VR · OpenXR（真实头显）")
+                            on: veyra.preferences.stereoOpenXr ?? false
+                            switchObjectName: "pd-openxr-enable"
+                            summary: on ? (veyra.openXrStatus || qsTr("等待播放")) : qsTr("已关闭")
+                            onToggled: on => veyra.setPreference("stereoOpenXr", on)
+                            VRow {
+                                label: qsTr("手柄驱动上半身 VRIK")
+                                hintBelow: true
+                                hint: qsTr("使用真实左右手柄，仅第一人称生效。短暂丢失追踪时保持上一帧；第三人称和过场时暂停。")
+                                VSwitch {
+                                    objectName: "pd-openxr-vrik-enable"
+                                    checked: veyra.preferences.stereoOpenXrVrik ?? true
+                                    onToggled: checked => veyra.setPreference("stereoOpenXrVrik", checked)
+                                }
+                            }
+                            VRow {
+                                label: qsTr("重建模式")
+                                VSelect {
+                                    implicitWidth: 236
+                                    options: [{id:"0",label:"AER"},{id:"1",label:qsTr("交替眼重投影")},{id:"2",label:qsTr("前帧重投影")},{id:"3",label:qsTr("组合重投影")},{id:"4",label:qsTr("增强组合重投影")},{id:"5",label:qsTr("单目 DIBR")},{id:"6",label:qsTr("增强交替眼重投影")},{id:"7",label:qsTr("MONO · 原图双眼")}]
+                                    value: options[Number(veyra.preferences.stereoAfwMode ?? 1)].label
+                                    onPicked: id => veyra.setPreference("stereoAfwMode",Number(id))
+                                }
+                            }
+                            VRow {
+                                visible: Number(veyra.preferences.stereoAfwMode ?? 1) === 7
+                                label: qsTr("MONO 感知距离")
+                                hintBelow: true; hint: qsTr("仅影响头显双眼分离；Veyra 预览保持原始单幅画面。0 表示无穷远。")
+                                VSelect {
+                                    implicitWidth: 116
+                                    options: [{id:"1500",label:qsTr("1.5 米")},{id:"3000",label:qsTr("3 米")},{id:"0",label:qsTr("无穷远")}]
+                                    value: Number(veyra.preferences.stereoMonoDistanceMm ?? 3000) === 0 ? qsTr("无穷远") : (Number(veyra.preferences.stereoMonoDistanceMm ?? 3000)/1000).toFixed(2) + qsTr(" 米")
+                                    onPicked: id => veyra.setPreference("stereoMonoDistanceMm",Number(id))
+                                }
+                                VSlider {
+                                    implicitWidth: 150; from: 0; to: 10000; stepSize: 100
+                                    value: Number(veyra.preferences.stereoMonoDistanceMm ?? 3000); valueFromModel: true
+                                    inputScale: 0.001; inputDecimals: 1; defaultValue: 3000; resettable: true
+                                    onMoved: value => veyra.setPreference("stereoMonoDistanceMm",Math.round(value/100)*100)
+                                }
+                            }
+                            VRow {
+                                label: qsTr("追踪原点")
+                                Button {
+                                    text: qsTr("以当前头部位置居中")
+                                    onClicked: veyra.setPreference("stereoCameraRecenter", (Number(veyra.preferences.stereoCameraRecenter ?? 0)+1)%1000000)
+                                }
+                            }
+                        }
+                        VAccordion {
+                            objectName: "extra-stereo-card"
+                            Layout.fillWidth: true
+                            glyph: "display"; hue: "#87C4FF"
+                            title: "Stereo3D"
+                            enabledSwitch: false
+                            summary: qsTr("立体输出与投影设置")
+                            ExtraStereoRows { Layout.fillWidth: true }
+                        }
+                        VAccordion {
+                            objectName: "list-sharpen-stage"
+                            Layout.fillWidth: true
+                            glyph: "sliders"; hue: "#87C4FF"
+                            title: qsTr("锐化")
+                            summary: veyra.sharpenEnabled ? veyra.sharpenParams.summary + " · " + (veyra.sharpenParams.position === 0 ? qsTr("NR 前") : qsTr("NR 后")) : qsTr("已关闭")
+                            on: veyra.sharpenEnabled
+                            switchObjectName: "list-sharpen-enable"
+                            onToggled: on => veyra.setSharpenParameter("enabled",on?1:0)
+                            SharpenEditor {
+                                Layout.fillWidth: true
+                                params: veyra.sharpenParams
+                                onEdited: (key,amount) => veyra.setSharpenParameter(key,amount)
+                            }
+                        }
                     }
 
                     // --- 显示 -------------------------------------------------

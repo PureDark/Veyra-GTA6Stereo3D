@@ -524,7 +524,7 @@ void QmlPlayerBridge::showFormatBadge(const engine::PlayerSnapshot& s) {
         }
     }
     const QString label = uiText(s.sourceHdrLabel);
-    const QString title = label.isEmpty() ? QStringLiteral("SDR") : label;
+    const QString title = label.isEmpty() ? tr("格式未知") : label;
     QStringList detailParts;
     const QString rate = sourceRateText();
     if (!rate.isEmpty()) detailParts << rate;

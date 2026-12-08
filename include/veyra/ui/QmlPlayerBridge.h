@@ -324,6 +324,7 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(QString dataDirectory READ dataDirectory CONSTANT)
     // Rebindable shortcuts: action -> key sequence text (defaults merged in).
     Q_PROPERTY(QVariantMap shortcuts READ shortcuts NOTIFY preferencesChanged)
+    Q_PROPERTY(QString simulatedHandStatus READ simulatedHandStatus NOTIFY simulatedHandsChanged)
     // The interface scale chosen for the next start (0 = follow Windows).
     Q_PROPERTY(int uiScaleActive READ uiScaleActive CONSTANT)
     Q_PROPERTY(bool obsGameCaptureActive READ obsGameCaptureActive CONSTANT)
@@ -429,6 +430,8 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(QVariantMap beautyDetection READ beautyDetection NOTIFY beautyChanged)
     Q_PROPERTY(QString beautyStatus READ beautyStatus NOTIFY snapshotChanged)
     Q_PROPERTY(bool beautyAnyEnabled READ beautyAnyEnabled NOTIFY beautyChanged)
+    Q_PROPERTY(bool sharpenEnabled READ sharpenEnabled WRITE setSharpenEnabled NOTIFY sharpenChanged)
+    Q_PROPERTY(QVariantMap sharpenParams READ sharpenParams NOTIFY sharpenChanged)
     Q_PROPERTY(bool antiAliasEnabled READ antiAliasEnabled WRITE setAntiAliasEnabled NOTIFY antiAliasChanged)
     Q_PROPERTY(QVariantMap antiAliasParams READ antiAliasParams NOTIFY antiAliasChanged)
     // Custom: static HDR output tuning (globals, every field live).
@@ -564,6 +567,11 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(int outputRateMode READ outputRateMode WRITE setOutputRateMode NOTIFY presentationChanged)
     Q_PROPERTY(double outputCustomFps READ outputCustomFps WRITE setOutputCustomFps NOTIFY presentationChanged)
     Q_PROPERTY(bool presentationOwned READ presentationOwned NOTIFY snapshotChanged)
+    Q_PROPERTY(QString ps5ProPresetStatus READ ps5ProPresetStatus NOTIFY ps5ProPresetStatusChanged)
+    Q_PROPERTY(int ps5DataMode READ ps5DataMode NOTIFY snapshotChanged)
+    Q_PROPERTY(QString ps5DataStatus READ ps5DataStatus NOTIFY snapshotChanged)
+    Q_PROPERTY(QString openXrStatus READ openXrStatus NOTIFY snapshotChanged)
+    Q_PROPERTY(QString pdFrameGenerationStatus READ pdFrameGenerationStatus NOTIFY snapshotChanged)
     Q_PROPERTY(QString presentationStatus READ presentationStatus NOTIFY snapshotChanged)
     // 显示: compare 0 增强 1 原画 2 分屏; base false 输入原画 / true 增强前底图;
     // split 0..1 of the picture. Aspect 0 适应 1 原始 2 填充.
@@ -948,6 +956,10 @@ public:
     QVariantMap shortcuts() const;
     Q_INVOKABLE bool setShortcut(const QString& action, const QString& sequence);
     Q_INVOKABLE void resetShortcuts();
+    QString simulatedHandStatus() const;
+    Q_INVOKABLE void switchSimulatedHand();
+    Q_INVOKABLE void resetSimulatedHand();
+    Q_INVOKABLE void resumeSimulatedHands();
     int uiScaleActive() const;
     bool obsGameCaptureActive() const;
     bool overlayCompatActive() const;
@@ -1121,6 +1133,12 @@ public:
     void syncHdrDisplayProfile();
     QVariantMap videoHdrParams() const;
     Q_INVOKABLE bool setVideoHdrParameter(const QString& key, double value);
+    bool sharpenEnabled() const;
+    void setSharpenEnabled(bool enabled);
+    QVariantMap sharpenParams() const;
+    Q_INVOKABLE QVariantMap sharpenParamsAt(int index) const;
+    Q_INVOKABLE bool setSharpenParameter(const QString& key,double value);
+    Q_INVOKABLE bool setSharpenParameterAt(int index,const QString& key,double value);
     bool antiAliasEnabled() const;
     void setAntiAliasEnabled(bool enabled);
     QVariantMap antiAliasParams() const;
@@ -1251,6 +1269,12 @@ public:
     void setOutputCustomFps(double value);
     bool presentationOwned() const;
     QString presentationStatus() const;
+    int ps5DataMode() const;
+    QString ps5ProPresetStatus() const {return ps5ProPresetStatus_;}
+    QString ps5DataStatus() const;
+    Q_INVOKABLE void setPS5DataMode(bool enabled);
+    QString openXrStatus() const;
+    QString pdFrameGenerationStatus() const;
     int compareMode() const;
     void setCompareMode(int value);
     bool compareBase() const;
@@ -1669,6 +1693,7 @@ signals:
     void subtitlesChanged();
     void subtitleTextChanged();
     void preferencesChanged();
+    void simulatedHandsChanged();
     void recordingChanged();
     void virtualCameraChanged();
     void replayChanged();
@@ -1677,6 +1702,7 @@ signals:
     // Emitted only when the underlying snapshot actually changed, so QML
     // bindings do not re-evaluate 60 times a second for nothing.
     void snapshotChanged();
+    void ps5ProPresetStatusChanged();
     void componentListChanged();
     void perfChanged();
     void protectionDrawChanged();
@@ -1692,6 +1718,7 @@ signals:
     // labels or positions; only that group notifies (audit 2026-10-15 B1).
     void nrLayersChanged();
     void videoHdrParamsChanged();
+    void sharpenChanged();
     void antiAliasChanged();
     void beautyChanged();
     void colourParamsChanged();
@@ -1720,6 +1747,8 @@ signals:
     void gameModeStopped(const QString& reason);
 
 private:
+    void startPs5PresetControl();
+    QString ps5ProPresetStatus_;
     // Structural change: every chain-derived property notifies.
     void emitChainChanged();
     // Value edit of one group; a change of the chain's validity notifies everything.

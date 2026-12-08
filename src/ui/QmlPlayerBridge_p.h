@@ -14,6 +14,7 @@
 #include "veyra/ngx/DlssgLite.h"
 #include "veyra/RuntimePaths.h"
 #include "veyra/ui/GamePassthrough.h"
+#include "veyra/ui/SimulatedHandInput.h"
 #include <QAbstractNativeEventFilter>
 #include <QGuiApplication>
 #include <QScreen>
@@ -406,6 +407,7 @@ struct QmlPlayerBridge::Impl {
     QString pendingScreenshot;
     qint64 pendingScreenshotDeadline=0;
     bool holdKeyDown = false;
+    SimulatedHandInput simulatedHandInput;
     // The last key the shortcut map was offered (ShortcutOverride), named in the
     // record trigger log: field report 2026-11-08 of recording that toggled on
     // and off with nothing in the log saying which key or button did it.
@@ -1103,6 +1105,9 @@ struct QmlPlayerBridge::Impl {
     // Created lazily on the first session that reaches Playing.
     std::unique_ptr<media::FormatBadgeWindow> formatBadge;
     uint64_t formatBadgeSession = 0;
+    std::unique_ptr<media::FormatBadgeWindow> originalPreviewBadge;
+    bool originalPreviewHeld = false;
+    uint64_t originalPreviewBadgeRevision = 0;
     bool danmakuEnabled = false;
     bool danmakuFailed = false;
     // Last position fed to the engine, to notice a seek.

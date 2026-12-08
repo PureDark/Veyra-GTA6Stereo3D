@@ -1,3 +1,4 @@
+#include "veyra/pipeline/G6Capture.h"
 #include "veyra/source/CaptureCardSource.h"
 #include "veyra/sink/AudioGain.h"
 #include "veyra/source/DeckLinkCapture.h"
@@ -352,6 +353,8 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
     // 1-3 ms and used to block tryRead for its whole duration, sweep
     // 2026-09-22 C3), then publishes it by pointer swap.
     AVFrame* stagingFrame=nullptr;bool stagingBusy=false;
+    pipeline::g6::Capture temporal;bool temporalOutput=false;
+    uint64_t temporalPairs=0;Clock::time_point temporalLog{};
     // Owner wake event for tryRead callers that prefer an event over a timer
     // (capture latency review item 2).
     HANDLE frameEvent=nullptr;
@@ -682,6 +685,52 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
         if(sampleTime&&!compressedPath)observeDriverAge(sampleStart);
         const bool valid=sample&&std::isfinite(time)&&SUCCEEDED(sample->GetPointer(&data))&&data&&
             (compressedPath?sample->GetActualDataLength()>0:sample->GetActualDataLength()>=LONG(layout.sampleBytes));
+        // Pair in the callback, BEFORE the latest-frame mailbox can discard the other half.
+        if(valid&&!compressedPath&&layout.width==3840&&layout.height==2160&&stagingFrame&&(stagingFrame->format==AV_PIX_FMT_P010||stagingFrame->format==AV_PIX_FMT_BGR24)){
+            const bool bgr=stagingFrame->format==AV_PIX_FMT_BGR24;
+            const auto oriented=pipeline::g6::readOrientedTag(data,layout.stride,layout.width,layout.height,bgr,layout.bottomUp,verticalFlip.load());
+            const auto& tag=oriented.tag;
+            if(tag||temporal.locked()){
+                auto* upload=pipeline::captureUploadFrame(stagingFrame);
+                if(!upload)return S_OK;
+                // Normalize the upload to the same wire row order used to read the tag.
+                auto pair=temporal.push(tag,int64_t(time*10000000),upload->device.Get(),[&](AVFrame& target){
+                    return writeCaptureFrame(layout,data,size_t(sample->GetActualDataLength()),target,oriented.flipRows,tag&&tag->kind==pipeline::g6::Normal&&pictureCompare.load(std::memory_order_relaxed)?&pictureReference:nullptr);
+                },static_cast<AVPixelFormat>(stagingFrame->format));
+                {
+                    std::lock_guard lock(mutex);
+                    if(!received)firstArrival=arrival;
+                    ++received;latestArrival=arrival;lastFrame=arrival;
+                    recentArrivals.push_back(arrival);while(recentArrivals.size()>1&&(recentArrivals.size()>1024||arrival-recentArrivals.front()>std::chrono::seconds(2)))recentArrivals.pop_front();
+                    if(pair){
+                        if(pending){++dropped;if(pendingIsHardware)av_frame_free(&pendingHardware);}
+                        pendingHardware=av_frame_clone(pair->color.get());
+                        if(!pendingHardware){callbackError=true;wake.notify_one();return S_OK;}
+                        const double pairTime=double(pair->stamp)/10000000;
+                        // Retain a boundary only while its mailbox packet is unread.
+                        // A consumed Color/Data transition must not reset every later pair.
+                        pendingDiscontinuity=captureDiscontinuity(pending,pendingDiscontinuity,
+                            temporalOutput!=!pair->normal,received>0,pendingTime,pairTime,
+                            info.averageFps*(pair->normal||!pair->data?1.0:.5));
+                        pendingIsHardware=true;pending=true;pendingTime=pairTime;pendingArrival=arrival;
+                        pendingDuration=captureDuration(0,nominalDuration100ns*(pair->normal||!pair->data?1:2),true,nominalDuration100ns);
+                        if(temporalOutput!=!pair->normal)
+                            log::info("g6-capture",std::format("{} wireFlipRows={}",
+                                pair->normal?"Protocol absent/normal: displaying current HDMI frames":(pair->data?"Protocol reacquired: P010 paired game frames":"Protocol reacquired: RGB24 single game frames"),
+                                oriented.flipRows));
+                        temporalOutput=!pair->normal;++temporalPairs;
+                        if(arrival-temporalLog>=std::chrono::seconds(1)){
+                            temporalLog=arrival;
+                            log::info("g6-capture",std::format("pairs={} samples={} pairId={} normal={} ptsMs={:.3f} durationMs={:.3f} discontinuity={} mailboxDropped={}",
+                                temporalPairs,received,pair->id,pair->normal,pairTime*1000,
+                                double(pendingDuration.to100ns())/10000,pendingDiscontinuity,dropped));
+                        }
+                    }
+                }
+                if(pair){wake.notify_one();if(frameEvent)SetEvent(frameEvent);}
+                return S_OK;
+            }
+        }
         bool enqueued=false;uint64_t timingSequence=0;int64_t copied100ns=0;double lockWaitMs=0,arrivalDeltaMs=0,ptsDeltaMs=0;
         // Native path: claim the staging frame, copy outside the lock.
         AVFrame* staged=nullptr;bool stagedOk=false,probeNow=false,commitPicture=false;CaptureSignalSample signalSample;
@@ -769,6 +818,7 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
                         if(!writeCaptureFrame(layout,data,size_t(sample->GetActualDataLength()),*pendingFrame,verticalFlip.load(),pictureCompare.load(std::memory_order_relaxed)?&pictureReference:nullptr)){callbackError=true;wake.notify_one();return S_OK;}
                     }
                     if(pending)++dropped;
+                    if(pendingIsHardware){av_frame_free(&pendingHardware);pendingIsHardware=false;}
                     // Inspect consecutive callbacks, not consecutive mailbox reads.
                     // Preserve a driver/clock break when its sample is overwritten.
                     pendingDiscontinuity=captureDiscontinuity(pending,pendingDiscontinuity,
@@ -2074,6 +2124,7 @@ void CaptureCardSource::close()noexcept{
     p.compressedFree.clear();
     av_frame_free(&p.frame);av_frame_free(&p.pendingFrame);av_frame_free(&p.stagingFrame);p.stagingBusy=false;
     if(p.pendingHardware)av_frame_free(&p.pendingHardware);if(p.hardwareRead)av_frame_free(&p.hardwareRead);
+    p.temporal.reset();p.temporalOutput=false;
     p.compressedDecoder.close();
     if(p.decodeDevice){p.decodeDevice->Release();p.decodeDevice=nullptr;}if(p.decodeQueue){p.decodeQueue->Release();p.decodeQueue=nullptr;}
     p.pendingIsHardware=false;p.compressedPath=false;p.codec=CaptureCodec::None;p.compressedDecoded=p.compressedErrors=0;

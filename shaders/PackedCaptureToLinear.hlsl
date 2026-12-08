@@ -59,8 +59,13 @@ void main(uint3 p : SV_DispatchThreadID) {
         if (matrix709 > 1.5) rgb = float3(y + 1.4746 * uv.y, y - 0.164553 * uv.x - 0.571353 * uv.y, y + 1.8814 * uv.x);
         rgb = saturate(rgb);
     } else if (packing == 1) {
-        const uint base = p.x * 3;
-        rgb = float3(byteAt(p.y, base + 2), byteAt(p.y, base + 1), byteAt(p.y, base)) / 255.0;
+        uint2 q=p.xy;
+        const uint transportFlags=asuint(reserved);
+        // The CPU CRC-checked Single tag owns this crop even when payload calibration fails.
+        if((transportFlags&4)!=0&&width==3840&&height==2160)q/=2;
+        else if((transportFlags&8)!=0&&q.y>=2156&&q.x<3072)q.y=2155;
+        const uint base=q.x*3;
+        rgb=float3(byteAt(q.y,base+2),byteAt(q.y,base+1),byteAt(q.y,base))/255.0;
     } else {
         const uint base = p.x * 2;
         const uint v = byteAt(p.y, base) | (byteAt(p.y, base + 1) << 8);

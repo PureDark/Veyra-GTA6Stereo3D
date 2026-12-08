@@ -342,6 +342,52 @@ veyra_add_compute_shader(veyra_shader_nv12_upload Nv12Upload)
 # PresentBlit: fullscreen-triangle pixel blit onto flip-model back buffers.
 veyra_add_graphics_shader_pair(veyra_shader_present_blit PresentBlit)
 veyra_add_compute_shader(veyra_shader_present_motion PresentMotion)
+add_library(veyra_stereo_vision STATIC
+  src/engine/StereoVision.cpp
+  src/engine/pbzvision/stereo/Nvidia3DVisionOutput.cpp
+  src/engine/pbzvision/stereo/NvidiaEmitter.cpp
+  src/engine/pbzvision/stereo/NvidiaDisplayMode.cpp)
+target_link_libraries(veyra_stereo_vision PUBLIC veyra_base d3d12 dxgi d3dcompiler setupapi winusb bcrypt)
+target_compile_features(veyra_stereo_vision PUBLIC cxx_std_20)
+target_compile_options(veyra_stereo_vision PRIVATE /utf-8)
+add_library(veyra_depth_stereo STATIC src/engine/DepthStereo.cpp)
+target_link_libraries(veyra_depth_stereo PUBLIC veyra_base windowsapp d3d12 dxgi)
+target_compile_options(veyra_depth_stereo PRIVATE /utf-8)
+foreach(stage NativePreviewComposite G6AfwPrepare G6AfwTemporal G6AfwHoleSeed G6AfwHoleNearest G6AfwHoleFill G6MonoDibrPrepare G6AfwPack G6AfwSnapshot G6XrReference G6XrDisplay G6UiClear G6XrUiCopy NativeDlssPrepare NativeDlssValidate NativeDlssMask NativeDlssResolve G6Calibrate G6Decode G6Color G6PedMaskPreview StereoCut StereoInput StereoRange StereoGeometry StereoCamera StereoGuide StereoEnvelope StereoProject StereoResolve StereoFlatPair StereoPackMotion)
+  veyra_add_compute_shader(veyra_shader_${stage} ${stage})
+  add_dependencies(veyra_depth_stereo veyra_shader_${stage})
+endforeach()
+veyra_add_compute_shader_variant(veyra_shader_G6AfwPrepareHQ G6AfwPrepare G6AfwPrepareHQ VEYRA_CAPTURE_HQ=1)
+add_dependencies(veyra_depth_stereo veyra_shader_G6AfwPrepareHQ)
+veyra_add_graphics_shader_pair(veyra_shader_stereo_display StereoDisplay)
+add_dependencies(veyra_depth_stereo veyra_shader_stereo_display)
+add_executable(veyra_g6_transport_tests tests/integration/G6TransportGpu.cpp)
+target_link_libraries(veyra_g6_transport_tests PRIVATE veyra_depth_stereo veyra_gfx)
+target_compile_options(veyra_g6_transport_tests PRIVATE /utf-8)
+veyra_add_compute_shader_variant(veyra_G6RgbCalibrate G6Calibrate G6RgbCalibrate G6_RGB_SINGLE=1)
+veyra_add_compute_shader_variant(veyra_G6RgbDecode G6Decode G6RgbDecode G6_RGB_SINGLE=1)
+add_dependencies(veyra_depth_stereo veyra_G6RgbCalibrate veyra_G6RgbDecode)
+add_executable(veyra_g6_rgb_tests tests/integration/G6RgbTransportGpu.cpp)
+target_link_libraries(veyra_g6_rgb_tests PRIVATE veyra_depth_stereo veyra_gfx)
+target_compile_options(veyra_g6_rgb_tests PRIVATE /utf-8)
+add_executable(veyra_g6_v6_tests tests/integration/G6V6TransportGpu.cpp)
+target_link_libraries(veyra_g6_v6_tests PRIVATE veyra_depth_stereo veyra_gfx)
+target_compile_options(veyra_g6_v6_tests PRIVATE /utf-8)
+add_executable(veyra_depth_stereo_tests tests/integration/DepthStereoGpu.cpp)
+target_link_libraries(veyra_depth_stereo_tests PRIVATE veyra_depth_stereo veyra_gfx)
+set(VEYRA_SRLIB_ROOT "" CACHE PATH "External SR-lib checkout with LeiaSR DX12 wrapper")
+if(VEYRA_SRLIB_ROOT)
+  add_subdirectory("${VEYRA_SRLIB_ROOT}" "${CMAKE_BINARY_DIR}/SR-lib" EXCLUDE_FROM_ALL)
+  if(NOT SRLIB_FOUND)
+    message(FATAL_ERROR "Could not configure the LeiaSR SDK in VEYRA_SRLIB_ROOT")
+  endif()
+  target_compile_definitions(veyra_depth_stereo PRIVATE VEYRA_STEREO_LEIA)
+  target_link_libraries(veyra_depth_stereo PRIVATE SRLib::SR)
+  foreach(dll IN LISTS SRLIB_DELAYLOAD_DLLS)
+    target_link_options(veyra_depth_stereo INTERFACE "/DELAYLOAD:${dll}")
+  endforeach()
+  target_link_libraries(veyra_depth_stereo INTERFACE delayimp)
+endif()
 veyra_add_compute_shader(veyra_shader_hdr_coverage HdrCurveCoverage)
 # NvofDensify: SHORT2 S10.5 raw flow -> workingExtent float2 + confidence.
 veyra_add_compute_shader(veyra_shader_nvof_densify NvofDensify)
@@ -425,6 +471,13 @@ add_library(veyra_pipeline STATIC
   src/pipeline/ColorGradeTables.cpp
   src/pipeline/ColorGradeInstance.cpp
   src/pipeline/ColorDetailPass.cpp
+  src/pipeline/NativeDlssPass.cpp
+  src/pipeline/OpenXrOutput.cpp
+  src/pipeline/G6CameraChannel.cpp
+  src/pipeline/G6AfwPass.cpp
+  src/pipeline/AfwRenderDoc.cpp
+  src/pipeline/PdStereoFg.cpp
+  src/pipeline/SharpenPass.cpp
   src/pipeline/AntiAliasPass.cpp
   src/pipeline/SmaaLookupTables.cpp
   src/pipeline/NrInstance.cpp
@@ -435,6 +488,10 @@ add_library(veyra_pipeline STATIC
   src/pipeline/VfgAmpereCompat.cpp
   src/pipeline/VfxSrBackend.cpp
 )
+find_path(VEYRA_RENDERDOC_INCLUDE renderdoc_app.h HINTS "$ENV{ProgramFiles}/RenderDoc")
+if(VEYRA_RENDERDOC_INCLUDE)
+  target_include_directories(veyra_pipeline PRIVATE "${VEYRA_RENDERDOC_INCLUDE}")
+endif()
 veyra_apply_warnings(veyra_pipeline)
 # FFmpeg/NVOF headers are third-party: /WX stays off for this target.
 target_compile_options(veyra_pipeline PRIVATE /WX-)
@@ -442,13 +499,25 @@ target_compile_features(veyra_pipeline PRIVATE cxx_std_20)
 target_compile_definitions(veyra_pipeline PUBLIC
   UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
   VEYRA_SHADER_DIR="${CMAKE_BINARY_DIR}/shaders")
+find_path(VEYRA_OPENXR_INCLUDE openxr/openxr.h)
+find_library(VEYRA_OPENXR_IMPORT openxr_loader)
+if(VEYRA_OPENXR_INCLUDE AND VEYRA_OPENXR_IMPORT)
+  target_include_directories(veyra_pipeline PRIVATE "${VEYRA_OPENXR_INCLUDE}")
+  target_compile_definitions(veyra_pipeline PRIVATE VEYRA_OPENXR=1)
+  target_link_libraries(veyra_pipeline PRIVATE "${VEYRA_OPENXR_IMPORT}" delayimp)
+  target_link_options(veyra_pipeline INTERFACE /DELAYLOAD:openxr_loader.dll)
+endif()
 target_include_directories(veyra_pipeline PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set(VEYRA_AFW_ROOT "" CACHE PATH "AFW development headers matching the external PDAFWPlugin.dll")
+set(VEYRA_AFW_GLM "${VEYRA_AFW_ROOT}/build/vcpkg_installed/x64-windows-static-md/include" CACHE PATH "GLM headers for AFW host ABI")
+set(VEYRA_PD_FG_ROOT "" CACHE PATH "Independent stereo frame generation ABI")
+target_include_directories(veyra_pipeline PRIVATE "${VEYRA_PD_FG_ROOT}/include" "${VEYRA_AFW_ROOT}/src" "${VEYRA_AFW_GLM}")
 set(VEYRA_CUDA_DRIVER_INCLUDE_DIR "" CACHE PATH "External CUDA driver headers for native VFG (never vendored)")
 if(EXISTS "${VEYRA_CUDA_DRIVER_INCLUDE_DIR}/cuda.h")
   target_include_directories(veyra_pipeline PRIVATE "${VEYRA_CUDA_DRIVER_INCLUDE_DIR}")
   target_compile_definitions(veyra_pipeline PRIVATE VEYRA_HAVE_CUDA_DRIVER_HEADERS=1)
 endif()
-target_link_libraries(veyra_pipeline PUBLIC veyra_base veyra_gfx d3d12 dxgi dxguid d3dcompiler)
+target_link_libraries(veyra_pipeline PRIVATE veyra_depth_stereo PUBLIC veyra_base veyra_gfx d3d12 dxgi dxguid d3dcompiler)
 add_dependencies(veyra_pipeline veyra_shader_rdna3_nr_decode)
 
 # Optional independent RX7000 network worker. All third-party source and runtime
@@ -508,6 +577,9 @@ add_dependencies(veyra_pipeline veyra_shader_color_grade veyra_shader_color_deta
 # Spatial anti-aliasing (#53): FXAA / SMAA / MLAA ported from SAOG0721/Magpie
 # d687997 (sources and notices: THIRD_PARTY_NOTICES.md). Quality tiers of one
 # source are separate .dxil variants.
+veyra_add_compute_shader(veyra_shader_sharpen_prepare SharpenPrepare)
+veyra_add_compute_shader(veyra_shader_sharpen_restore SharpenRestore)
+add_dependencies(veyra_pipeline veyra_shader_sharpen_prepare veyra_shader_sharpen_restore)
 veyra_add_compute_shader(veyra_shader_aa_luma AaLuma)
 veyra_add_compute_shader_variant(veyra_shader_aa_fxaa3 AaFxaa AaFxaa3 FXAA_PRESET=3)
 veyra_add_compute_shader_variant(veyra_shader_aa_fxaa4 AaFxaa AaFxaa4 FXAA_PRESET=4)
@@ -842,6 +914,12 @@ if(VEYRA_FFMPEG_ROOT AND EXISTS "${VEYRA_FFMPEG_ROOT}/include/libavformat/avform
   target_link_libraries(veyra_source_tests PRIVATE veyra_sources)
 
   add_executable(veyra_capture_tests tests/integration/CaptureSourceTests.cpp)
+  # Explicit silent native P010 diagnostic; never registered as an automatic test.
+  add_executable(veyra_g6_uv_probe tests/integration/G6UvProbe.cpp)
+  target_compile_features(veyra_g6_uv_probe PRIVATE cxx_std_20)
+  target_compile_definitions(veyra_g6_uv_probe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_link_libraries(veyra_g6_uv_probe PRIVATE veyra_sources d3d12)
+
   add_executable(veyra_network_interlace_tests tests/integration/NetworkInterlaceTests.cpp)
   target_compile_features(veyra_network_interlace_tests PRIVATE cxx_std_20)
   target_compile_definitions(veyra_network_interlace_tests PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -1216,6 +1294,21 @@ include_directories(${FFMPEG_INCLUDE_DIRS})
   target_include_directories(veyra_srfg_depth_tests PRIVATE ${FFMPEG_INCLUDE_DIRS})
   target_compile_definitions(veyra_srfg_depth_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN VEYRA_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   target_link_libraries(veyra_srfg_depth_tests PRIVATE veyra_engine)
+  add_executable(veyra_native_preview_badge_tests tests/integration/NativePreviewBadgeGpu.cpp)
+  target_link_libraries(veyra_native_preview_badge_tests PRIVATE veyra_engine)
+  add_executable(veyra_native_dlss_tests tests/integration/NativeDlssGpu.cpp)
+  target_link_libraries(veyra_native_dlss_tests PRIVATE veyra_pipeline veyra_sinks veyra_gfx)
+  target_compile_options(veyra_native_dlss_tests PRIVATE /utf-8)
+  add_executable(veyra_g6_rgb_graph_tests tests/integration/G6RgbGraphGpu.cpp)
+  target_link_libraries(veyra_g6_rgb_graph_tests PRIVATE veyra_pipeline veyra_sinks veyra_gfx veyra_ngx)
+  target_compile_options(veyra_g6_rgb_graph_tests PRIVATE /utf-8)
+  add_executable(veyra_g6_graph_tests tests/integration/G6GraphGpu.cpp)
+target_link_libraries(veyra_g6_graph_tests PRIVATE veyra_pipeline veyra_sinks veyra_gfx)
+target_compile_options(veyra_g6_graph_tests PRIVATE /utf-8)
+add_executable(veyra_stereo_fg_tests tests/integration/StereoFgTests.cpp)
+  target_include_directories(veyra_stereo_fg_tests PRIVATE ${FFMPEG_INCLUDE_DIRS})
+  target_compile_definitions(veyra_stereo_fg_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(veyra_stereo_fg_tests PRIVATE veyra_engine)
   add_executable(veyra_fg_motion_boundary_tests tests/integration/FgMotionBoundaryTests.cpp)
   target_compile_features(veyra_fg_motion_boundary_tests PRIVATE cxx_std_20)
   target_include_directories(veyra_fg_motion_boundary_tests PRIVATE ${FFMPEG_INCLUDE_DIRS})
@@ -1482,6 +1575,12 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
 
   # G0.6: Theme easing curves read back through QML against the design's CSS curves.
   # Loads qml/ from the source tree; runs offscreen with the Qt bin directory on PATH.
+  add_executable(veyra_stereo_options_tests tests/StereoOptionsTests.cpp)
+  target_compile_features(veyra_stereo_options_tests PRIVATE cxx_std_20)
+  target_compile_options(veyra_stereo_options_tests PRIVATE /utf-8)
+  target_compile_definitions(veyra_stereo_options_tests PRIVATE VEYRA_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+  target_include_directories(veyra_stereo_options_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(veyra_stereo_options_tests PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick)
   add_executable(veyra_qml_easing_tests tests/qml/QmlEasingTests.cpp)
   target_compile_features(veyra_qml_easing_tests PRIVATE cxx_std_20)
   target_compile_definitions(veyra_qml_easing_tests PRIVATE VEYRA_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
@@ -1667,7 +1766,7 @@ add_executable(veyra_sr_reconstruction_tests tests/integration/SrReconstructionT
   endif()
   target_compile_features(veyra_engine PUBLIC cxx_std_20)
   target_sources(veyra_engine PRIVATE src/engine/VirtualCamera.cpp src/virtualcam/CameraRegistration.cpp)
-  target_link_libraries(veyra_engine PUBLIC veyra_virtualcam_transport advapi32)
+  target_link_libraries(veyra_engine PUBLIC veyra_stereo_vision veyra_depth_stereo veyra_virtualcam_transport advapi32)
   add_dependencies(veyra_engine veyra_shader_virtual_camera_nv12)
   target_compile_options(veyra_engine PRIVATE /utf-8)
   target_compile_definitions(veyra_engine PUBLIC VEYRA_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}" VEYRA_SHADER_DIR="${CMAKE_BINARY_DIR}/shaders")
@@ -1990,14 +2089,16 @@ if(TARGET veyra_qml_ui)
 endif()
 configure_file(apps/veyra/resource.h ${CMAKE_CURRENT_BINARY_DIR}/veyra-resource.h COPYONLY)
 configure_file(assets/veyra.ico ${CMAKE_CURRENT_BINARY_DIR}/veyra.ico COPYONLY)
-target_sources(veyra PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/veyra-version.rc)
+if(TARGET veyra)
+  target_sources(veyra PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/veyra-version.rc)
+  target_link_options(veyra PRIVATE "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/veyra.manifest")
+endif()
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/veyra-version.rc PROPERTIES
   OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyra.ico;${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/resource.h")
 if(TARGET veyra_qml_ui)
   set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/veyra-qml-version.rc PROPERTIES
     OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyra.ico;${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/resource.h")
 endif()
-target_link_options(veyra PRIVATE "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/veyra.manifest")
 # P4-c: the QML front end hosts the same layered child subtitle window.
 if(TARGET veyra_qml_ui)
   # Copied next to the link step and named relatively: a short link line keeps
@@ -2005,3 +2106,45 @@ if(TARGET veyra_qml_ui)
   configure_file(apps/veyra/veyra.manifest ${CMAKE_CURRENT_BINARY_DIR}/veyra-qml.manifest COPYONLY)
   target_link_options(veyra_qml_ui PRIVATE "/MANIFESTINPUT:veyra-qml.manifest")
 endif()
+
+if(TARGET veyra_pipeline)
+  add_executable(veyra_sharpen_tests tests/integration/SharpenTests.cpp src/engine/EffectChain.cpp src/engine/PresetLibrary.cpp)
+  target_link_libraries(veyra_sharpen_tests PRIVATE veyra_pipeline veyra_sinks)
+  target_link_options(veyra_sharpen_tests PRIVATE /STACK:33554432)
+endif()
+
+if(TARGET veyra_qml_bridge)
+  add_executable(veyra_native_extra_ui_tests tests/integration/NativeExtraUi.cpp)
+  target_compile_options(veyra_native_extra_ui_tests PRIVATE /utf-8)
+  target_compile_definitions(veyra_native_extra_ui_tests PRIVATE VEYRA_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+  target_link_libraries(veyra_native_extra_ui_tests PRIVATE veyra_qml_bridge)
+  target_link_options(veyra_native_extra_ui_tests PRIVATE /STACK:33554432)
+  add_executable(veyra_sharpen_ui_tests tests/integration/SharpenUiTests.cpp)
+  target_compile_options(veyra_sharpen_ui_tests PRIVATE /utf-8)
+  target_compile_definitions(veyra_sharpen_ui_tests PRIVATE VEYRA_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+  target_link_libraries(veyra_sharpen_ui_tests PRIVATE veyra_qml_bridge)
+  target_link_options(veyra_sharpen_ui_tests PRIVATE /STACK:33554432)
+endif()
+set(VEYRA_RESHADE_RUNTIME "" CACHE FILEPATH "Built native offscreen ReShade runtime DLL")
+if(TARGET veyra_qml_ui AND VEYRA_RESHADE_RUNTIME)
+  add_custom_command(TARGET veyra_qml_ui POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VEYRA_RESHADE_RUNTIME}" "$<TARGET_FILE_DIR:veyra_qml_ui>/veyra_reshade_runtime.dll"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/third_party/reshade_effects" "$<TARGET_FILE_DIR:veyra_qml_ui>/reshade-effects"
+    VERBATIM)
+endif()
+
+add_executable(veyra_g6_motion_tests tests/integration/G6MotionGpu.cpp)
+target_link_libraries(veyra_g6_motion_tests PRIVATE veyra_pipeline veyra_gfx)
+target_compile_options(veyra_g6_motion_tests PRIVATE /utf-8)
+add_executable(veyra_g6_afw_tests tests/integration/G6AfwGpu.cpp)
+target_include_directories(veyra_g6_afw_tests PRIVATE "${VEYRA_PD_FG_ROOT}/include")
+target_link_libraries(veyra_g6_afw_tests PRIVATE veyra_pipeline veyra_gfx)
+target_compile_options(veyra_g6_afw_tests PRIVATE /utf-8)
+
+add_executable(veyra_g6_dlss_eyes_tests tests/integration/NativeDlssEyesGpu.cpp)
+target_link_libraries(veyra_g6_dlss_eyes_tests PRIVATE veyra_pipeline veyra_gfx veyra_ngx)
+target_compile_options(veyra_g6_dlss_eyes_tests PRIVATE /utf-8)
+
+add_executable(veyra_g6_dibr_dlss_tests tests/integration/G6DibrDlssGpu.cpp)
+target_include_directories(veyra_g6_dibr_dlss_tests PRIVATE "${VEYRA_PD_FG_ROOT}/include")
+target_link_libraries(veyra_g6_dibr_dlss_tests PRIVATE veyra_pipeline veyra_gfx veyra_ngx)

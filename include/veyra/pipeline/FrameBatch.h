@@ -30,6 +30,7 @@ struct FrameLease {
     bool referencesValid=false;
     bool ready()const{return fenceComplete(readyFenceObject.Get(),readyFence);}
 };
+struct XrVideoImage;
 struct BatchFrame {
     FrameIdentity identity;
     FrameKind kind=FrameKind::Real;
@@ -37,6 +38,7 @@ struct BatchFrame {
     uint32_t subframe=0;
     int64_t pts100ns=0;
     std::shared_ptr<FrameLease> lease;
+    std::shared_ptr<XrVideoImage> xrImage;
 };
 struct FrameBatch {
     static constexpr uint32_t Capacity=8;

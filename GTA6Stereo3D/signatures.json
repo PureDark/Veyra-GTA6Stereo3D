@@ -1,0 +1,192 @@
+{
+  "native_frame": [
+    10984268,
+    14,
+    "933f77fdcd94e145668337d8f965471cfeaf00565ced63f4f994f7ad3df02601"
+  ],
+  "native_jitter": [
+    103721872,
+    546,
+    "d02cad1b38f08e08ae5a7b1d5997931d59a58afe0b740510a3ffb119fc2be83d"
+  ],
+  "native_g6n_hist_gi_upload": [
+    103828952,
+    32,
+    "a135a53c778dcf1074fe161d0a61e5bc36e5a1dfb0cbd9ea36e45181295e3bdb"
+  ],
+  "native_g6n_hist_sr_dispatch": [
+    9579355,
+    32,
+    "7482a3d6f949142c9f199fe37f350591f99e8778063096df12fe9676b211438e"
+  ],
+  "native_g6n_hist_sr_upload": [
+    103993966,
+    32,
+    "c38431209eb7b27a02ca19f22918275cdabc49dabf74624e5a48592e11fb02ca"
+  ],
+  "native_g6n_motion_probe_hook": [
+    103838658,
+    32,
+    "2045a52d4bb3850f7f04f8cd0a39345aed23597cdbfc6f5cb42730bb8017b728"
+  ],
+  "native_g6n_motion_stage_restore": [
+    18921388,
+    32,
+    "851af9106f0d3bce2df0335bfbe2328221f39015cb40cb628c4a5f768078f452"
+  ],
+  "native_g6n_motion_stage_late": [
+    58965664,
+    32,
+    "92955f647fad2db7246448c53d48baaac7ef2248c850b42f98026f6ef307bf2f"
+  ],
+  "native_g6n_motion_blur_common": [
+    58952329,
+    32,
+    "a2a900fbf94aa1ac7e4711c968583a18509151840e054668130cb50abb1a6699"
+  ],
+  "native_g6n_motion_blur_dedicated": [
+    59008640,
+    32,
+    "80c656a32f68262cc7864af8bea10740a929706ce2a63627651d4d94953a684a"
+  ],
+  "native_g6n_history_advance": [
+    21606208,
+    32,
+    "f25ecceae6952265bba41d6bc4cc1594f2dd985bff9aa0f3c5f41b08f37fc2ef"
+  ],
+  "native_g6n_history_render": [
+    57271696,
+    32,
+    "3be7210b7bbfbf97ccfd502f5593a2dba215c85d98022b080e1a05d33d5895ee"
+  ],
+  "native_g6n_history_sr": [
+    103988224,
+    32,
+    "a026f76611dedc2a610dcd3dbbb1bc6602a1891306b0f54c9c4027622053ab92"
+  ],
+  "native_g6n_history_gi": [
+    103825488,
+    32,
+    "06b46d40dcb37ef61741bee353f05e130dcf179c143cbce508d2e2b9d2b41c68"
+  ],
+  "native_g6n_context_graph": [
+    105899040,
+    32,
+    "f789305904f302b4ccdb7d27f12a31196205a53e5a9bdf77f0f7bfbb09fb6a61"
+  ],
+  "native_g6n_context_prepare": [
+    26747456,
+    32,
+    "44ec9e9b9a6da6f0503078681d4ed68e14007a2ee654e9545bf3af6ea1d6562d"
+  ],
+  "native_g6r_sr_alloc": [
+    103965680,
+    32,
+    "722e931b30a8d876188f9f34a476e06ec08a11b05d56953be5bce6c44c79a14b"
+  ],
+  "native_g6r_gi_alloc": [
+    103804336,
+    32,
+    "947865a8831bc1eb18971e2d5d30ea263706d01728ebb9779ee61ab2c69fbb74"
+  ],
+  "native_g6r_texture": [
+    29123904,
+    32,
+    "d2e5cb4c458ed40aabadcf2df66c180ab1eff344a043f9fa8556c85d49740151"
+  ],
+  "native_g6r_buffer": [
+    39672016,
+    32,
+    "7c8357d360b69b6b58aae9e1a6fdffce8311d6e5afa367a7fd18964ae602ee21"
+  ],
+  "native_g6r_sr_release": [
+    103978688,
+    32,
+    "ecc9535afea5a74aac48c78901532740f246784104d09ad6b3fd903cadf4c2b9"
+  ],
+  "native_g6r_gi_release": [
+    103816672,
+    32,
+    "aec9cdf57fa85d8ec4755c7c20531d894aa0aa21d85bbba6673311058b5109d9"
+  ],
+  "native_g6n_hist_gi_seed": [
+    103828637,
+    32,
+    "fd0a73d865f648e6c11d34da26705cfe293aa61281ba34b50da220d9783733e2"
+  ],
+  "native_g6n_hist_gi_dispatch": [
+    103868402,
+    32,
+    "eb7376cc737a6ed82d143adb98cb5a2bed537c5f9f1ef5be281eda11239b0499"
+  ],
+  "native_g6n_hist_sr_submit": [
+    104021658,
+    32,
+    "316c1b43c991e104b23ff5a4384dbc280b1a5f457d071fb61cf1ce73c980d7b5"
+  ],
+  "native_taa": [
+    103722592,
+    32,
+    "ae558a860010ce6d77b69680079df2acbe9ca02e18e6bbcc30111b69625eb4fa"
+  ],
+  "native_viewport": [
+    26657952,
+    80,
+    "74a0e2561de100c57279bff488d82cabb0b7e514108cb6061ea608b46f5fba36"
+  ],
+  "native_g6n_shadow_alloc_begin": [
+    49471306,
+    32,
+    "29a8d44b96488a61565ef807d3601e36b27adc2cd219efbe089d56168a2ad0ed"
+  ],
+  "native_g6n_shadow_alloc_end": [
+    49475745,
+    32,
+    "8f485856b5ae4a9de8ea305fdf40f878df381bd66d19c9a60150d2d24bf48903"
+  ],
+  "native_g6n_shadow_release": [
+    105789667,
+    32,
+    "1c54423e0444dd5cc69b25d10136359e3d1dc2641f363f09a5d6dbb4384e269d"
+  ],
+  "native_g6n_shadow_upload_entry": [
+    2532823,
+    32,
+    "913f449fa05be832e1b62d6c0339c41b48f907b65fc249249424f1f6b396e814"
+  ],
+  "native_g6n_shadow_depth_done": [
+    57325793,
+    32,
+    "51a4a272079242d11d5f51722c8b21582e45a503cc5e0b74c9421e78eab66811"
+  ],
+  "native_g6n_local_alloc_begin": [
+    69202657,
+    32,
+    "656b0c63f1f8208ae01032aabd3ecec22d93a50f0bfbf4293d82958b86c462ab"
+  ],
+  "native_g6n_local_alloc_end": [
+    69206474,
+    32,
+    "02b581787a8b13fe63400e32c2d541967c96c6e7a06e88a920deed1cf83dbbc3"
+  ],
+  "native_g6n_local_release": [
+    104663072,
+    32,
+    "7cb919efc39413fb1d82d7a3c8150201f8bf099c4ba733f1f630f65251d65e0f"
+  ],
+  "native_g6n_local_producer_entry": [
+    103771440,
+    32,
+    "e5e3f701899f0561e59c6fcf7ee99f24d79c5327ba4f22ff01536d74bf9c8add"
+  ],
+  "native_g6n_local_trace_entry": [
+    9548560,
+    32,
+    "b9c78648e4e8d6df571bd95c2080e2001e882c4f03f597e8a54c5feb37aa5528"
+  ],
+  "native_g6n_gi_screen_hook": [
+    103840492,
+    32,
+    "9cb18601899528acb736fb8ed5baef13d29c6178d1bd55a39a2119a4ae5cd369"
+  ]
+}

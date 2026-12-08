@@ -34,6 +34,7 @@ enum class EffectType : uint8_t {
     Beauty,             // face restore + skin smoothing: same size, repeatable, before RTX Video HDR
     NrStabilizer,       // one output hold pass after the NR stack
     Exclusion,          // raw-source restoration, including generated frames
+    Sharpen,           // native ReShade runtime, same-size stage
     Count
 };
 constexpr uint32_t effectTypeCount = uint32_t(EffectType::Count);
@@ -49,6 +50,7 @@ constexpr std::string_view effectTypeName(EffectType type) {
     case EffectType::Beauty: return "beauty";
     case EffectType::NrStabilizer: return "nr-stabilizer";
     case EffectType::Exclusion: return "exclusion";
+    case EffectType::Sharpen: return "sharpen";
     case EffectType::Count: break;
     }
     return "unknown";
@@ -82,6 +84,7 @@ struct ChainNode {
     float holdStrength = 0.8f, holdTolerance = 0.02f;
     ColorSettings color{};
     VideoHdrSettings videoHdr{};
+    SharpenSettings sharpen{};
     AntiAliasSettings aa{};
     BeautySettings beauty{};
     bool operator==(const ChainNode&) const = default;

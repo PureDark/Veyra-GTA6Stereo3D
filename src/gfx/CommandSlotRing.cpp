@@ -194,6 +194,33 @@ ID3D12GraphicsCommandList* CommandSlotRing::acquire(uint32_t slot, Status& statu
     return target.list.Get();
 }
 
+bool CommandSlotRing::submitCaptureSegment(ID3D12GraphicsCommandList* list, ID3D12Fence* privateFence, uint64_t value)
+{
+    for (auto& slot : slots_) {
+        if (slot.list.Get() != list || !slot.recording) continue;
+        if (FAILED(list->Close())) return false;
+        slot.recording = false;
+        ID3D12CommandList* batch[] = {list};
+        queue_->ExecuteCommandLists(1, batch);
+        // A null event makes SetEventOnCompletion wait synchronously.
+        return SUCCEEDED(queue_->Signal(privateFence, value)) &&
+               SUCCEEDED(privateFence->SetEventOnCompletion(value, nullptr)) &&
+               privateFence->GetCompletedValue() != UINT64_MAX;
+    }
+    return false;
+}
+
+bool CommandSlotRing::resumeCaptureList(ID3D12GraphicsCommandList* list)
+{
+    for (auto& slot : slots_) {
+        if (slot.list.Get() != list || slot.recording) continue;
+        // Preserve the allocator contents and the frame timestamps across both splits.
+        slot.recording = SUCCEEDED(list->Reset(slot.allocator.Get(), nullptr));
+        return slot.recording;
+    }
+    return false;
+}
+
 bool CommandSlotRing::submitAndSignal(uint32_t slot)
 {
     if (!initialized_ || slot >= slotCount_) {

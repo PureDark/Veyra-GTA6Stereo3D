@@ -57,8 +57,16 @@ public:
         slot=nextSlot_++%slotCount_;return acquire(slot,status);
     }
 
+    bool nextSlotReady() const {
+        if(!slotCount_ || !fence_)return false;
+        const auto completed=fence_->GetCompletedValue();
+        return completed!=UINT64_MAX && slots_[nextSlot_%slotCount_].fenceValue<=completed;
+    }
     // Closes, submits and signals the slot; advances the fence timeline.
     bool submitAndSignal(uint32_t slot);
+    // Diagnostic split on the owning queue. Keeps the frame completion fence reserved for the suffix.
+    bool submitCaptureSegment(ID3D12GraphicsCommandList* list, ID3D12Fence* privateFence, uint64_t value);
+    bool resumeCaptureList(ID3D12GraphicsCommandList* list);
     bool discardRecording(); // Error rollback: never execute a partially recorded list.
     void tag(uint32_t slot,const char* label){slots_.at(slot).label=label;}
 

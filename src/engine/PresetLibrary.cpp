@@ -791,7 +791,9 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
         return hasOutputControls(e.chain)||(e.nodeConfiguration&&(hasOutputControls(e.nodeConfiguration->chain)||
             (e.nodeConfiguration->editor&&hasOutputControls(e.nodeConfiguration->editor->nodes))));
     });
-    const int version=std::max(minimumVersion, autoFg?22:outputControls?21:dlaa?20:anySr?19:videoAi?18:dual?17:srStage?16:beauty?15:effects?14:nrModel?13:dlss?12:tuning?11:flow?10:correctionExtended?9:correction?8:vfg?7:rendering?6:globals?5:editor?4:layerSizes?3:multi?2:1);
+    const auto hasSharpen=[](const EffectChain& c){return c.countOf(EffectType::Sharpen)>0;};
+    const bool sharpen=std::any_of(entries_.begin(),entries_.end(),[&](const auto& e){return hasSharpen(e.chain)||(e.nodeConfiguration&&(hasSharpen(e.nodeConfiguration->chain)||(e.nodeConfiguration->editor&&hasSharpen(e.nodeConfiguration->editor->nodes))));});
+    const int version=std::max(minimumVersion, sharpen?23:autoFg?22:outputControls?21:dlaa?20:anySr?19:videoAi?18:dual?17:srStage?16:beauty?15:effects?14:nrModel?13:dlss?12:tuning?11:flow?10:correctionExtended?9:correction?8:vfg?7:rendering?6:globals?5:editor?4:layerSizes?3:multi?2:1);
     o << "VEYRA_PRESET_LIBRARY " << version << '\n' << std::quoted(utf8(defaultName_)) << ' ' << entries_.size() << '\n';
     for (const auto& e : entries_) {
         o << std::quoted(utf8(e.name)) << ' ' << std::quoted(utf8(e.note)) << ' '
@@ -827,6 +829,7 @@ std::string PresetLibrary::encodeEntries(const std::vector<PresetEntry>& entries
                 writeAntiAlias(o, n.aa);
                 o << ' ';
             }
+            if(n.type==EffectType::Sharpen){writeSharpen(o,n.sharpen);o<<' ';}
             if(n.type==EffectType::NrStabilizer)o<<n.holdStrength<<' '<<n.holdTolerance<<' ';
             if (version>=15 && n.type == EffectType::Beauty) {
                 writeBeauty(o, n.beauty);
@@ -871,7 +874,7 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
     // keep the hard ceiling in step with it or encode->decode self-check rejects our file.
     // v22 is the local auto-multiplier marker (upstream owns 21 for output-controls);
     // the ceiling must include it or encode->decode self-check rejects our own file.
-    const int allowedVersion=maxVersion>0?std::min(maxVersion,22):22;
+    const int allowedVersion=maxVersion>0?std::min(maxVersion,23):23;
     if (!(in >> magic >> version) || magic != "VEYRA_PRESET_LIBRARY" || version < 1 || version > allowedVersion) { error = L"预设库格式或版本不支持"; return false; }
     if (!(in >> std::quoted(quoted) >> count) || count > 64) { error = L"预设库条目数非法"; return false; }
     def = wide(quoted);
@@ -920,7 +923,7 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
             }
             if (!(in >> hdrEnabled >> node.videoHdr.contrast >> node.videoHdr.saturation >> node.videoHdr.middleGray >> node.videoHdr.peakNits)) { error = L"预设库 HDR 字段损坏"; return false; }
             if (type < 0 || type >= int(EffectType::Count) || (version < 14 && type >= int(EffectType::AntiAliasing)) ||
-                (version < 21 && type >= int(EffectType::NrStabilizer)) ||
+                (version < 21 && type >= int(EffectType::NrStabilizer)) || (version < 23 && type >= int(EffectType::Sharpen)) ||
                 enabled < 0 || enabled > 1 || !validNrRuntime(static_cast<NrRuntime>(runtime)) ||
                 temporal < 0 || temporal > 1 || lowLatency < 0 || lowLatency > 1 || protEnabled < 0 || protEnabled > 1 || hdrEnabled < 0 || hdrEnabled > 1) {
                 error = L"预设库节点取值超出范围"; return false;
@@ -947,6 +950,7 @@ bool PresetLibrary::parse(const std::string& data, std::vector<PresetEntry>& out
                     error = L"预设库节点调色参数损坏"; return false;
                 }
             }
+            if(node.type==EffectType::Sharpen&&!readSharpen(in,node.sharpen)){error=L"锐化参数损坏";return false;}
             if (version >= 14 && node.type == EffectType::AntiAliasing && !readAntiAlias(in, node.aa)) {
                 error = L"预设库节点抗锯齿参数损坏"; return false;
             }
@@ -1070,7 +1074,8 @@ std::string ChainSessionStore::encode(const ChainSession& session) {
     const bool outputControls=std::any_of(session.configurations.begin(),session.configurations.end(),[](const auto& c){
         return hasOutputControls(c.chain)||(c.editor&&hasOutputControls(c.editor->nodes));
     });
-    const int version = autoFg?17:outputControls?16:dlaa?15:anySr?14:videoAi?13:dual?12:srStage?11:beauty?10:effects?9:nrModel?8:dlss?7:tuning?6:vfg?5:rendering?4:editor ? (editor->globals ? 3 : 2) : 1;
+    const bool sharpen=std::any_of(session.configurations.begin(),session.configurations.end(),[](const auto& c){return c.chain.countOf(EffectType::Sharpen)||(c.editor&&c.editor->nodes.countOf(EffectType::Sharpen));});
+    const int version = sharpen?18:autoFg?17:outputControls?16:dlaa?15:anySr?14:videoAi?13:dual?12:srStage?11:beauty?10:effects?9:nrModel?8:dlss?7:tuning?6:vfg?5:rendering?4:editor ? (editor->globals ? 3 : 2) : 1;
     out << "VEYRA_CHAIN_SESSION " << version << '\n' << int(session.active) << ' ' << session.initialized[0] << ' ' << session.initialized[1];
     if(version>=4)out<<' '<<bool(editor);out<<'\n';
     std::vector<PresetEntry> entries;
@@ -1124,7 +1129,7 @@ bool ChainSessionStore::decode(const std::string& data, ChainSession& session, b
     std::istringstream in(data); in.imbue(std::locale::classic());
     std::string magic, body; int version = 0, active = 0, list = 0, node = 0;
     if (!(in >> magic >> version >> active >> list >> node) || magic != "VEYRA_CHAIN_SESSION" ||
-        (version < 1 || version > 17) || active < 0 || active > 1 || list != 1 || node < 0 || node > 1) return false;   // v17 = local auto-multiplier session
+        (version < 1 || version > 18) || active < 0 || active > 1 || list != 1 || node < 0 || node > 1) return false;   // v17 = local auto-multiplier session
     int hasEditor=version>=2?1:0;
     if(version>=4&&(!(in>>hasEditor)||hasEditor<0||hasEditor>1))return false;
     ChainSession parsed; parsed.active = ChainMode(active); parsed.initialized = {true, node != 0};
@@ -1139,7 +1144,7 @@ bool ChainSessionStore::decode(const std::string& data, ChainSession& session, b
     }
     if (!(in >> std::quoted(body))) return false;
     std::vector<PresetEntry> entries; std::wstring def, error;
-    if (!PresetLibrary::parse(body, entries, def, error, nullptr, true, version>=17?22:version>=16?21:version>=15?20:version>=13?18:version>=10?15:version>=9?14:version>=8?13:11) || entries.size() != 2 || !def.empty()) return false;
+    if (!PresetLibrary::parse(body, entries, def, error, nullptr, true, version>=18?23:version>=17?22:version>=16?21:version>=15?20:version>=13?18:version>=10?15:version>=9?14:version>=8?13:11) || entries.size() != 2 || !def.empty()) return false;
 
     for (size_t i = 0; i < entries.size(); ++i) {
         if (entries[i].kind != ChainMode(i)) return false;
@@ -1171,7 +1176,7 @@ bool ChainSessionStore::decode(const std::string& data, ChainSession& session, b
         }
         if (!(in >> std::quoted(body))) return false;
         entries.clear(); def.clear(); error.clear();
-        if (!PresetLibrary::parse(body, entries, def, error, nullptr, true, version>=17?22:version>=16?21:version>=15?20:version>=13?18:version>=10?15:version>=9?14:version>=8?13:11) || entries.size() != 1 ||
+        if (!PresetLibrary::parse(body, entries, def, error, nullptr, true, version>=18?23:version>=17?22:version>=16?21:version>=15?20:version>=13?18:version>=10?15:version>=9?14:version>=8?13:11) || entries.size() != 1 ||
 
             !def.empty() || entries[0].kind != ChainMode::Node || entries[0].chain.nodeCount != count) return false;
         editor->nodes = std::move(entries[0].chain);

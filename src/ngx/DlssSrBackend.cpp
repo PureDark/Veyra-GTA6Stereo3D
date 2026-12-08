@@ -117,9 +117,11 @@ bool DlssSrBackend::create(NgxCoreHost& coreHost,
     // Video has no renderer exposure texture; use the documented GPU estimator.
     createParams.InFeatureCreateFlags = NVSDK_NGX_DLSS_Feature_Flags_IsHDR |
         NVSDK_NGX_DLSS_Feature_Flags_AutoExposure;
+    if(desc.lowResolutionMotion)createParams.InFeatureCreateFlags |= NVSDK_NGX_DLSS_Feature_Flags_MVLowRes;
+    if(desc.depthInverted)createParams.InFeatureCreateFlags |= NVSDK_NGX_DLSS_Feature_Flags_DepthInverted;
     createParams.InEnableOutputSubrects = desc.enableOutputSubrects ? 1 : 0;
 
-    log::info("ngx",std::format("sr-backend: linearInput=true flags=0x{:X} exposure=auto mvUnits=output-pixels jitter=source-sampling",createParams.InFeatureCreateFlags));
+    log::info("ngx",std::format("sr-backend: linearInput=true flags=0x{:X} exposure=auto mvUnits={} jitter=render-pixels",createParams.InFeatureCreateFlags,desc.lowResolutionMotion?"render-pixels":"output-pixels"));
     // DLSS SR model. The runtime picks a preset per perf mode (310.7: K for
     // DLAA/Quality/Balanced, M for Performance, L for Ultra Performance), so pin
     // every mode to the chosen one. M and L are the DLSS 4.5 second-generation
@@ -188,6 +190,7 @@ bool DlssSrBackend::evaluate(ID3D12GraphicsCommandList* cmdList,
     evalParams.Feature.pInColor = desc.color;
     evalParams.Feature.pInOutput = desc.output;
     evalParams.pInDepth = desc.depth;
+    evalParams.pInBiasCurrentColorMask = desc.biasCurrentColorMask;
     evalParams.pInMotionVectors = desc.motionVectors;
     evalParams.InJitterOffsetX = desc.jitterOffsetX;
     evalParams.InJitterOffsetY = desc.jitterOffsetY;

@@ -35,6 +35,7 @@ void QmlPlayerBridge::resetCurrentPage() {
     s.nrHoldStrength=0;
     s.color = engine::ColorSettings{};
     s.additionalColors = {}; s.additionalColorCount = 0;
+    s.sharpen = engine::SharpenSettings{};
     s.antiAlias = engine::AntiAliasSettings{}; s.additionalAntiAlias = {}; s.additionalAntiAliasCount = 0;
     s.beauty = engine::BeautySettings{}; s.additionalBeauty = {}; s.additionalBeautyCount = 0; s.beautyDetection = {};
     s.videoHdr = engine::VideoHdrSettings{};

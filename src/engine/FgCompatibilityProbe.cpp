@@ -59,8 +59,9 @@ bool checkFgCompatibility(const pipeline::EnhanceGraphDesc& desc,const gfx::D3D1
     }
     FileIdentity identity;IdentityError error;
     if(!computeFileIdentity((std::filesystem::path(desc.runtimeAbsPath)/L"nvngx_dlssg.dll").wstring(),identity,error))return false;
+    const auto outputWidth=desc.workWidth*(desc.fullSbsOutput?2u:1u);
     const auto key=std::format(L"{}:{}:{}:{}:{}:{}:{}:{}",ctx.adapter().luid,ctx.adapter().deviceId,ctx.adapter().driverVersion,
-        std::wstring(identity.sha256Upper.begin(),identity.sha256Upper.end()),desc.workWidth,desc.workHeight,desc.fgMultiplier,desc.hdrOutput);
+        std::wstring(identity.sha256Upper.begin(),identity.sha256Upper.end()),outputWidth,desc.workHeight,desc.fgMultiplier,desc.hdrOutput);
     {std::lock_guard lock(cacheMutex);if(passed.contains(key))return !cancel;}
     if(cancel||desc.runtimeAbsPath.size()>=32768)return false;
     SECURITY_ATTRIBUTES security{sizeof(security),nullptr,TRUE};
@@ -69,7 +70,7 @@ bool checkFgCompatibility(const pipeline::EnhanceGraphDesc& desc,const gfx::D3D1
     View view{static_cast<Shared*>(MapViewOfFile(mapping.value,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared)))};
     if(!view.value)return false;
     auto& s=*new(view.value) Shared{};
-    s.luid=ctx.adapter().luid;s.width=desc.workWidth;s.height=desc.workHeight;s.multiplier=desc.fgMultiplier;s.hdr=desc.hdrOutput;
+    s.luid=ctx.adapter().luid;s.width=outputWidth;s.height=desc.workHeight;s.multiplier=desc.fgMultiplier;s.hdr=desc.hdrOutput;
     wcscpy_s(s.runtime,desc.runtimeAbsPath.c_str());strcpy_s(s.hash,identity.sha256Upper.c_str());
     Handle job{CreateJobObjectW(nullptr,nullptr)};
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;

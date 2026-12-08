@@ -42,6 +42,8 @@ Texture2D<uint2> elChromaPlane : register(t13);
 // Custom (P7): reshaping weights for the components whose inverse mapping is an
 // MMR polynomial (18 float4s, one row). Mirrors libplacebo's reshape shader.
 Texture2D<float4> elCurvePlane : register(t14);
+Buffer<float> g6Table : register(t15);
+Buffer<float> g6Reserved : register(t16);
 RWTexture2D<float4> linearRgb : register(u0);
 
 float ExpandLimited(float c)
@@ -350,8 +352,11 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (dispatchThreadId.x >= yuvDimensions.x || dispatchThreadId.y >= yuvDimensions.y) {
         return;
     }
-    const float y = lumaPlane[uint2(dispatchThreadId.x, dispatchThreadId.y)];
-    const float2 uv = ReconstructChroma(dispatchThreadId.xy);
+    uint2 sourcePixel=dispatchThreadId.xy;
+    if((yuvDimensions.z&4)!=0&&all(yuvDimensions.xy==uint2(3840,2160))&&g6Table[512]>0)
+        sourcePixel/=2; // The paired transport's full 1080p picture, before grading/NR/SR.
+    const float y = lumaPlane[sourcePixel];
+    const float2 uv = ReconstructChroma(sourcePixel);
     // Custom (P7): dv6.w == 2 rebuilds the 12-bit signal from base + enhancement
     // before the colour conversion; dv6.w == 1 is the profile 5 conversion.
     // dv6.w == 2 reconstructs; dv6.w == 3 reconstructs and shows the gap instead.
@@ -361,6 +366,10 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 yuvCode = float3(y, uv);
     if (p7Live) yuvCode = ReconstructP7(yuvCode, dispatchThreadId.xy, elResidual);
     float3 rgb = abs(dv6.w - 1.0) < 0.5 ? DoviP5ToPqBt2020(yuvCode.x, uv) : YuvToRgb(yuvCode.x, yuvCode.yz);
+    if((yuvDimensions.z&12)==8&&all(yuvDimensions.xy==uint2(3840,2160))&&
+       dispatchThreadId.y>=2156&&dispatchThreadId.y<2158&&dispatchThreadId.x<3072) {
+        uint2 q=uint2(dispatchThreadId.x,2155);rgb=YuvToRgb(lumaPlane[q],ReconstructChroma(q));
+    }
     // Custom (P7) diagnostic: showing the gap between the reconstructed signal and
     // the base layer proves the enhancement layer took part; a frame without one
     // renders pure black here.

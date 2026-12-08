@@ -19,6 +19,7 @@ constexpr std::array<EffectInfo, effectTypeCount> kCatalog{{
     {EffectType::Beauty, effectTypeName(EffectType::Beauty), "美颜", kMaxBeautyInstances, true, false, false, false, false, false},
     {EffectType::NrStabilizer, effectTypeName(EffectType::NrStabilizer), "NR 输出稳定器", 1, false, false, false, false, false},
     {EffectType::Exclusion, effectTypeName(EffectType::Exclusion), "全效果剔除", 1, false, false, true, false, false},
+    {EffectType::Sharpen, effectTypeName(EffectType::Sharpen), "锐化", 1, false, false, false, false, false},
 }};
 } // namespace
 
@@ -250,6 +251,7 @@ ChainValidation validateChain(const EffectChain& chain) {
             return {false,"稳定器参数超出范围"};
         if(node.type==EffectType::Beauty&&!node.beauty.validate().empty())
             return {false, "美颜参数超出范围"};
+        if(node.type==EffectType::Sharpen&&!node.sharpen.validate().empty())return {false,"锐化参数无效"};
         ++seen[index];
         if (node.enabled) lastEnabled = i;
     }
@@ -361,6 +363,7 @@ EffectChain toChain(const EnhancementSettings& settings) {
         auto& hold=append(EffectType::NrStabilizer,true);
         hold.holdStrength=settings.nrHoldStrength;hold.holdTolerance=settings.nrHoldTolerance;
     }
+    if(settings.sharpen.configured())append(EffectType::Sharpen,settings.sharpen.enabled).sharpen=settings.sharpen;
     // Untouched beauty adds no node either.
     if(settings.beauty.configured()||settings.additionalBeautyCount)
         append(EffectType::Beauty,settings.beauty.enabled).beauty=settings.beauty;
@@ -400,6 +403,7 @@ ChainValidation restoreRuntimeOrder(const EnhancementSettings& settings, const C
     // An anti-aliasing or beauty node that is switched off with its default values
     // has no instance in the settings (toChain adds none, so older presets keep their
     // layout), yet the node graph still holds it: it comes back as that untouched node.
+    bool untouchedSharpen = !settings.sharpen.configured();
     bool untouchedAa = !settings.antiAlias.configured() && !settings.additionalAntiAliasCount;
     bool untouchedBeauty = !settings.beauty.configured() && !settings.additionalBeautyCount;
     for (uint32_t i = 0; i < order.nodeCount; ++i) {
@@ -412,8 +416,8 @@ ChainValidation restoreRuntimeOrder(const EnhancementSettings& settings, const C
                 restored.nodes[i].type=order.types[i];restored.nodes[i].enabled=false;
                 continue;
             }
-            bool& untouched = order.types[i] == EffectType::AntiAliasing ? untouchedAa : untouchedBeauty;
-            if ((order.types[i] != EffectType::AntiAliasing && order.types[i] != EffectType::Beauty) || !untouched)
+            bool& untouched = order.types[i] == EffectType::Sharpen ? untouchedSharpen : order.types[i] == EffectType::AntiAliasing ? untouchedAa : untouchedBeauty;
+            if ((order.types[i] != EffectType::Sharpen && order.types[i] != EffectType::AntiAliasing && order.types[i] != EffectType::Beauty) || !untouched)
                 return {false, "运行节点顺序与实例参数数量不匹配"};
             untouched = false;
             restored.nodes[i] = ChainNode{};
@@ -446,6 +450,7 @@ void fromChain(const EffectChain& chain, EnhancementSettings& settings) {
     settings.additionalColors = {};
     settings.additionalColorCount = 0;
     bool firstColor = true;
+    settings.sharpen = {};
     settings.antiAlias = {};
     settings.additionalAntiAlias = {};
     settings.additionalAntiAliasCount = 0;
@@ -517,6 +522,8 @@ void fromChain(const EffectChain& chain, EnhancementSettings& settings) {
         case EffectType::FrameGeneration:
             settings.multiplier = node.enabled ? std::max(2u, chain.fgMultiplier) : 1;
             break;
+        case EffectType::Sharpen:
+            settings.sharpen=node.sharpen;settings.sharpen.enabled=node.enabled;break;
         case EffectType::AntiAliasing:
             if(firstAntiAlias){
                 settings.antiAlias=node.aa;
@@ -615,14 +622,19 @@ ChainValidation compileChainExecutionPlan(const EffectChain& chain, const ChainE
         bool nrActive = false;
         for (uint32_t i = 0; i < chain.nodeCount; ++i)
             if (chain.nodes[i].enabled && chain.nodes[i].type == EffectType::NrEnhance) nrActive = true;
-        const std::array<EffectType, effectTypeCount> order = nrFirst
-            ? std::array{EffectType::Color, EffectType::NrEnhance, EffectType::Protection, EffectType::NrStabilizer, EffectType::Beauty,
+        std::array<EffectType, effectTypeCount> order = nrFirst
+            ? std::array{EffectType::Color, EffectType::Sharpen, EffectType::NrEnhance, EffectType::Protection, EffectType::NrStabilizer, EffectType::Beauty,
                 EffectType::AntiAliasing, EffectType::SuperResolution, EffectType::VideoHdr, EffectType::Exclusion, EffectType::FrameGeneration}
             : nrActive
-            ? std::array{EffectType::Color, EffectType::SuperResolution, EffectType::NrEnhance, EffectType::Protection, EffectType::NrStabilizer,
+            ? std::array{EffectType::Color, EffectType::SuperResolution, EffectType::Sharpen, EffectType::NrEnhance, EffectType::Protection, EffectType::NrStabilizer,
                 EffectType::Beauty, EffectType::AntiAliasing, EffectType::VideoHdr, EffectType::Exclusion, EffectType::FrameGeneration}
-            : std::array{EffectType::Color, EffectType::AntiAliasing, EffectType::SuperResolution, EffectType::NrEnhance,
+            : std::array{EffectType::Color, EffectType::AntiAliasing, EffectType::SuperResolution, EffectType::Sharpen, EffectType::NrEnhance,
                 EffectType::Protection, EffectType::NrStabilizer, EffectType::Beauty, EffectType::VideoHdr, EffectType::Exclusion, EffectType::FrameGeneration};
+        if(const auto* sharpen=chain.firstOf(EffectType::Sharpen);nrActive&&sharpen&&sharpen->sharpen.position==SharpenPosition::AfterNr){
+            auto at=std::find(order.begin(),order.end(),EffectType::Sharpen);
+            auto after=std::find(order.begin(),order.end(),EffectType::NrStabilizer)+1;
+            std::rotate(at,at+1,after);
+        }
         for (const auto type : order)
             for (uint32_t i = 0; i < chain.nodeCount; ++i)
                 if (chain.nodes[i].type == type) append(i);
@@ -797,6 +809,7 @@ bool requiresGraphRebuild(const EnhancementSettings& savedPrevious, const Enhanc
     if (previous.color.lutInputSpace != next.color.lutInputSpace) return true;
     // Anti-aliasing: method, tier and temporal mode decide the passes and textures.
     if(previous.additionalAntiAliasCount!=next.additionalAntiAliasCount)return true;
+    if(!previous.sharpen.sameStructure(next.sharpen))return true;
     if(!previous.antiAlias.sameStructure(next.antiAlias))return true;
     for(uint32_t i=0;i<std::min(next.additionalAntiAliasCount,kMaxAntiAliasInstances-1);++i)
         if(!previous.additionalAntiAlias[i].sameStructure(next.additionalAntiAlias[i]))return true;

@@ -1,0 +1,499 @@
+{
+  "profiles": {
+    "integer": [
+      "-mno-sse",
+      "-mno-sse2"
+    ],
+    "shadow": [
+      "-msse2",
+      "-DG6_ENABLE_LUX_HISTORY=1",
+      "-DG6_ENABLE_SHADOW_HISTORY=1",
+      "-DG6N_CONFIG_OFFSET=114688ull",
+      "-DG6N_STATE_OFFSET=131072ull",
+      "-DG6N_HISTORY_OFFSET=196608ull",
+      "-DG6N_MODULE_BYTES=655360ull"
+    ],
+    "vrik": [
+      "-msse2",
+      "-DG6_ENABLE_LUX_HISTORY=1",
+      "-DG6_ENABLE_SHADOW_HISTORY=1",
+      "-DG6N_CONFIG_OFFSET=114688ull",
+      "-DG6N_STATE_OFFSET=131072ull",
+      "-DG6N_HISTORY_OFFSET=196608ull",
+      "-DG6N_MODULE_BYTES=655360ull",
+      "-DG6_VRIK_NATIVE=1",
+      "-DG6_ENABLE_DATA_MODE=1",
+      "-DG6_ENABLE_VRIK=1",
+      "-DG6_ENABLE_BVH_OBSERVER=1",
+      "-DG6_ENABLE_WEAPON_AIM=1",
+      "-DG6_ENABLE_POSE_OBSERVER=1",
+      "-DG6_POSE_OBSERVER_NATIVE=1",
+      "-DG6_ENABLE_BVH_QUERY=1"
+    ],
+    "sse2": [
+      "-msse2"
+    ],
+    "history": [
+      "-msse2",
+      "-DG6_ENABLE_LUX_HISTORY=1"
+    ],
+    "vrik-aim": [
+      "-msse2",
+      "-DG6_ENABLE_LUX_HISTORY=1",
+      "-DG6_ENABLE_SHADOW_HISTORY=1",
+      "-DG6N_CONFIG_OFFSET=114688ull",
+      "-DG6N_STATE_OFFSET=131072ull",
+      "-DG6N_HISTORY_OFFSET=196608ull",
+      "-DG6N_MODULE_BYTES=655360ull",
+      "-DG6_VRIK_NATIVE=1",
+      "-DG6_ENABLE_DATA_MODE=1",
+      "-DG6_ENABLE_VRIK=1",
+      "-DG6_ENABLE_BVH_OBSERVER=1",
+      "-DG6_ENABLE_WEAPON_AIM=1",
+      "-DG6_ENABLE_POSE_OBSERVER=1",
+      "-DG6_POSE_OBSERVER_NATIVE=1",
+      "-DG6_ENABLE_BVH_QUERY=1",
+      "-fno-math-errno",
+      "-fno-fast-math",
+      "-mno-red-zone"
+    ]
+  },
+  "objects": [
+    {
+      "name": "scheduler",
+      "source": "temporal/scheduler.c",
+      "sha256": "ffaad6c7e297b8d6b5d34e0a57d6e601f6e55d45e140ae33be06d64e8dde42f5",
+      "profile": "integer"
+    },
+    {
+      "name": "wire",
+      "source": "temporal/wire.c",
+      "sha256": "f102819ad0c0e5051ae0ebadb80c2e97a3655510d959c2191087380c4ee8d139",
+      "profile": "shadow"
+    },
+    {
+      "name": "commands",
+      "source": "temporal/commands.c",
+      "sha256": "b595e123d126e9e43121c75181096914a0a7bd37f40165e86c59c3ff159be504",
+      "profile": "integer"
+    },
+    {
+      "name": "runtime",
+      "source": "temporal/runtime.c",
+      "sha256": "726efa48c848f238f17eab8eeaae7fcea42d77665a685855dc635cea9df95af3",
+      "profile": "vrik"
+    },
+    {
+      "name": "native",
+      "source": "temporal/native.c",
+      "sha256": "53d568870b3c734c0ed3ae5f312cb2b5e296ecaebef1b565f711bac0df38d940",
+      "profile": "vrik"
+    },
+    {
+      "name": "camera",
+      "source": "temporal/camera.c",
+      "sha256": "b476a4f47b93aec563d751911a95470047199329b3e39e5bd14d2e81f7b94f3e",
+      "profile": "shadow"
+    },
+    {
+      "name": "resolve",
+      "source": "temporal/resolve.c",
+      "sha256": "1dd70e33bfd246673cbc31cd74006a715818f2ee84e9e4e7d84fe7bd3c6a0b21",
+      "profile": "vrik"
+    },
+    {
+      "name": "final_color",
+      "source": "temporal/final_color.c",
+      "sha256": "eb01ee048213925270ac0ee22fa89916e2c2746a784fc7adb9751851e0e110e3",
+      "profile": "integer"
+    },
+    {
+      "name": "mip_bias",
+      "source": "temporal/mip_bias.c",
+      "sha256": "7aab133c8cb9b02489a28c851cb3a0a5ec6c7a58c2cb8d428957e738a26c55ff",
+      "profile": "integer"
+    },
+    {
+      "name": "camera_control",
+      "source": "temporal/camera_control.c",
+      "sha256": "defa5075a355fee6b8d45f421aa2122c4711df8ad8553b9a91961547a9f0eea3",
+      "profile": "vrik"
+    },
+    {
+      "name": "viewport_hook",
+      "source": "temporal/viewport_hook.c",
+      "sha256": "bac3866b72f242195c983a69d21dd53b035d43803865dc51e79b46548bc6b0ff",
+      "profile": "shadow"
+    },
+    {
+      "name": "scene_camera",
+      "source": "temporal/scene_camera.c",
+      "sha256": "8ae5e9099307804961cba552f64fb5e4519e174418a398ae8342d68a2e9f131c",
+      "profile": "shadow"
+    },
+    {
+      "name": "eye_context",
+      "source": "temporal/eye_context.c",
+      "sha256": "ea9ef7f3dfdcee2c7cc853a8fc7ef4302c7b4f62feda9f2190890db19fecaff3",
+      "profile": "sse2"
+    },
+    {
+      "name": "jitter_hook",
+      "source": "temporal/jitter_hook.c",
+      "sha256": "cee2ed477d36e935ff3bdea911e00638f92eebd460715a951a2a358fdeaa7fcd",
+      "profile": "shadow"
+    },
+    {
+      "name": "history_observe",
+      "source": "temporal/history_observe.c",
+      "sha256": "1edf25a6886ebbf97db64cf2cfd7cf46c459c247acbb109be3a9a8f5c4705f0b",
+      "profile": "integer"
+    },
+    {
+      "name": "context_observe",
+      "source": "temporal/context_observe.c",
+      "sha256": "42f817ffc4bcee7566fefa8d0b848b978d424225e5044e7578e5bea7308d0925",
+      "profile": "vrik"
+    },
+    {
+      "name": "sr_eye_history",
+      "source": "temporal/sr_eye_history.c",
+      "sha256": "17d059886198853520c700aeb23b23ae793fb9ebf56bfe643e8f4860719d7276",
+      "profile": "integer"
+    },
+    {
+      "name": "gi_eye_history",
+      "source": "temporal/gi_eye_history.c",
+      "sha256": "177f5b1c5341e596baf64509b5aaa9a0762eb00ecbe41d06dc1206103207b531",
+      "profile": "integer"
+    },
+    {
+      "name": "history_resource_hooks",
+      "source": "temporal/history_resource_hooks.c",
+      "sha256": "7c1309e275720501fad7fa2a9385e4fe8703563a8cd96c610157843cf2123c78",
+      "profile": "integer"
+    },
+    {
+      "name": "history_camera",
+      "source": "temporal/history_camera.c",
+      "sha256": "efa880f404a33c14b9dfcb174c0f2cd06de71d7aef0affa184372568a0e7ccc2",
+      "profile": "shadow"
+    },
+    {
+      "name": "history_context",
+      "source": "temporal/history_context.c",
+      "sha256": "b79262213071bbe0ddb09143c76c83a20dab6fc6e74bf2863efe6459e7156465",
+      "profile": "sse2"
+    },
+    {
+      "name": "history_cb_binding",
+      "source": "temporal/history_cb_binding.c",
+      "sha256": "48fd8532d148640de475973c69a355119db856c815e6b3cbe1d417dc453f58c2",
+      "profile": "integer"
+    },
+    {
+      "name": "history_native",
+      "source": "temporal/history_native.c",
+      "sha256": "930f981358ee3a0ac97594e5ad096b18bd946fe26e92dd1dfc4f817084991b09",
+      "profile": "shadow"
+    },
+    {
+      "name": "native_motion_camera",
+      "source": "temporal/native_motion_camera.c",
+      "sha256": "5c1d8d10fef52e2556b6e2ba01c45a6516249e1812e6e574526230c019b88b8a",
+      "profile": "sse2"
+    },
+    {
+      "name": "gi_history_camera",
+      "source": "temporal/gi_history_camera.c",
+      "sha256": "7c6d391c9744dfc07d2875a0f1d3125a9f007557a9bb3b77c6144279a584d98f",
+      "profile": "history"
+    },
+    {
+      "name": "motion_native",
+      "source": "temporal/motion_native.c",
+      "sha256": "52867e1c35dbffda8e26ae77f761f1edff246f6a83960a3c3e10e69d77d7c1b2",
+      "profile": "vrik"
+    },
+    {
+      "name": "motion_blur_scale",
+      "source": "temporal/motion_blur_scale.c",
+      "sha256": "82b75d5f3e7a886dbcff5766d8400a4faaf457519ba90f7019495b03ebff57bd",
+      "profile": "shadow"
+    },
+    {
+      "name": "gi_probe_cold",
+      "source": "temporal/gi_probe_cold.c",
+      "sha256": "757e8424f59fd5e7e924b274dd9390f037654c40402bee916584caaaffb49c40",
+      "profile": "integer"
+    },
+    {
+      "name": "gi_probe_scope",
+      "source": "temporal/gi_probe_scope.c",
+      "sha256": "7d8be5b52d3a8bcddd85f87334c881eae43e37a1c1a23e57e7e86c3cb748c5bd",
+      "profile": "history"
+    },
+    {
+      "name": "motion_record",
+      "source": "temporal/motion_record.c",
+      "sha256": "d248888dbeab7c3cfe22ad1d418ff63b4f5715078f1ed6220bb1378fbb89a5be",
+      "profile": "integer"
+    },
+    {
+      "name": "motion_upload",
+      "source": "temporal/motion_upload.c",
+      "sha256": "03ab50340da9d38a71b675892bb457fbfc1754f22ea1e1613728e5b79f53b74e",
+      "profile": "integer"
+    },
+    {
+      "name": "motion_transition",
+      "source": "temporal/motion_transition.c",
+      "sha256": "e69e7946b933ad5616907960cff50abf8a3f8c406abf59f6dc753c014de5c2df",
+      "profile": "integer"
+    },
+    {
+      "name": "motion_dispatch",
+      "source": "temporal/motion_dispatch.c",
+      "sha256": "2f6ddca10141f5cfe27d110746cdfd8f700118fbdeda162a952b089215e67d08",
+      "profile": "integer"
+    },
+    {
+      "name": "history_motion",
+      "source": "temporal/history_motion.c",
+      "sha256": "520b544d975689f3640f5a443a446ed37a850b982362a1aebc59afb97db23e88",
+      "profile": "history"
+    },
+    {
+      "name": "history_sr",
+      "source": "temporal/history_sr.c",
+      "sha256": "35dacb522862ff4ebf1ffc44a378c888e703f09fe05d7284be1658d75eb888dc",
+      "profile": "history"
+    },
+    {
+      "name": "history_sr_motion",
+      "source": "temporal/history_sr_motion.c",
+      "sha256": "ec4b9eb550fbb54d021b23657179c2d4f68bc5ee7105a4ca3d270a4225ce8c71",
+      "profile": "history"
+    },
+    {
+      "name": "history_gpu_sync",
+      "source": "temporal/history_gpu_sync.c",
+      "sha256": "0abd530caedf1f069708ab881d0fbb85fab0cb6d9b8fefbfdab7b7b85f88615b",
+      "profile": "integer"
+    },
+    {
+      "name": "freestanding_memory",
+      "source": "temporal/freestanding_memory.c",
+      "sha256": "76adfb1938733fd55584b533c4cdd29e4251e27494c277eeffcc3b19d913daee",
+      "profile": "integer"
+    },
+    {
+      "name": "viewport_trampoline-entry",
+      "source": "temporal/viewport_trampoline.s",
+      "sha256": "e9a4789bf985a58a4413e259e80b8bd074c3b87e189432722192abd99930c21e"
+    },
+    {
+      "name": "frame_hook-entry",
+      "source": "temporal/frame_hook.s",
+      "sha256": "4a63ff72ec903a8b9565f04b4e3df0ebeda323823f3c01d47c020468c6afd272"
+    },
+    {
+      "name": "history_resource_hooks-entry",
+      "source": "temporal/history_resource_hooks.s",
+      "sha256": "d49d91c1bfd25ab1b0716ba872159e99bbf644cfa86394b5e1c7497a8b296296"
+    },
+    {
+      "name": "history_native-entry",
+      "source": "temporal/history_native.s",
+      "sha256": "77ad3c35e9d0223fcc7d8b97a13e9442e0aa73de18abd6e01bcf3623c25db8a3"
+    },
+    {
+      "name": "motion_stage_hooks-entry",
+      "source": "temporal/motion_stage_hooks.s",
+      "sha256": "050d2ed40a6b0ab26f5c5952357fe75555e41bf565580280457ffe02918bca3d"
+    },
+    {
+      "name": "gi_probe_scope-entry",
+      "source": "temporal/gi_probe_scope.s",
+      "sha256": "0503d0ed1a84589595482ff4aac20019fd7e39a9a5fec548e1a38e05961868d4"
+    },
+    {
+      "name": "motion_blur_hook-entry",
+      "source": "temporal/motion_blur_hook.s",
+      "sha256": "438cffc2dd10bc83b92bcf1e891c94e218ba9fdb0c4630482529fe20af1e4953"
+    },
+    {
+      "name": "history_observe-entry",
+      "source": "temporal/history_observe.s",
+      "sha256": "7f68090901a9c6ccfe651bee6919a113e8f02ff85a303dd7378b070145ece04c"
+    },
+    {
+      "name": "context_observe-entry",
+      "source": "temporal/context_observe.s",
+      "sha256": "d0672df4c6c7ed4f5ad54e08cf4264f85b6e701ebc5af924781ae523a98d684e"
+    },
+    {
+      "name": "lux_patch",
+      "source": "temporal/lux_patch.c",
+      "sha256": "eb5bea278d2004da179ce8f99429d16e22277b3bd81ad00675873e3cc5b0ca8e",
+      "profile": "history"
+    },
+    {
+      "name": "history_lux_bank",
+      "source": "temporal/history_lux_bank.c",
+      "sha256": "c310e783157ae812217cea40e0d1e80c88863757a8bc9a2891f8e9b1a7158210",
+      "profile": "history"
+    },
+    {
+      "name": "history_lux_native",
+      "source": "temporal/history_lux_native.c",
+      "sha256": "f2dd048ad7232e5d5eda6a7d3a8b75e7e694204b3d53eb382f57f0e2f1a77fdf",
+      "profile": "history"
+    },
+    {
+      "name": "history_lux_snapshot",
+      "source": "temporal/history_lux_snapshot.c",
+      "sha256": "6242c1275ea42221efd84f14dbdc121380cfc10a5993c2436c0e1cfe03ce8583",
+      "profile": "history"
+    },
+    {
+      "name": "history_shadow_native",
+      "source": "temporal/history_shadow_native.c",
+      "sha256": "ae16e4e05d8eee66b5e6db6ff8f920cf5152d70ddd60aadf83dcf2981b1320be",
+      "profile": "shadow"
+    },
+    {
+      "name": "shadow_alias_bank",
+      "source": "temporal/shadow_alias_bank.c",
+      "sha256": "53149a3598af075feb15d86dbf764b042dd43af17afd3a6a77f63ee0e7eb47d5",
+      "profile": "shadow"
+    },
+    {
+      "name": "shadow_constants",
+      "source": "temporal/shadow_constants.c",
+      "sha256": "f9d6e8390a6d3bc9bfda1290422c9099d9513f55bf7486bc420fcfe5f9f54b4b",
+      "profile": "shadow"
+    },
+    {
+      "name": "history_shadow_hook-entry",
+      "source": "temporal/history_shadow_hook.s",
+      "sha256": "0007774b383075086acfa1506ca9f192d40a1a88fb2759fb695aeff89f7143ab"
+    },
+    {
+      "name": "shadow_phase",
+      "source": "temporal/shadow_phase.c",
+      "sha256": "be707080d55596f2fcff47624f4eab26931d45c869a4b1c62d7b408120d728fd",
+      "profile": "shadow"
+    },
+    {
+      "name": "local_shadow_bank",
+      "source": "temporal/local_shadow_bank.c",
+      "sha256": "d20e42b8fa08324e77e35adeb67c12d51ead71711e20466fdb2f200aa0b2f1da",
+      "profile": "shadow"
+    },
+    {
+      "name": "local_shadow_resources",
+      "source": "temporal/local_shadow_resources.c",
+      "sha256": "bf58ecefb7c28f6e3eb57b9f78fcbd1ad461c903494c9651d823c6173655df9f",
+      "profile": "shadow"
+    },
+    {
+      "name": "local_shadow_native",
+      "source": "temporal/local_shadow_native.c",
+      "sha256": "d2f0130f9bb06b926bb0a3de37df0efa76c095a27e48645a06a19bbe6ebdc3ce",
+      "profile": "shadow"
+    },
+    {
+      "name": "gi_screen_scope",
+      "source": "temporal/gi_screen_scope.c",
+      "sha256": "3ef34c6d5335e42a104aba35117bf7025a2ae3fa37a295184d68839e00de63bf",
+      "profile": "shadow"
+    },
+    {
+      "name": "gi_screen_scope-entry",
+      "source": "temporal/gi_screen_scope.s",
+      "sha256": "f33c35558fc11b447b12e53b5490da985b85670f87bb559d76dadb1899b417d4"
+    },
+    {
+      "name": "data_mode",
+      "source": "temporal/data_mode.c",
+      "sha256": "ee6f8481164e8bc0eea264594583b0f40bf4cd4c9ef158e218aea021773dada6",
+      "profile": "vrik"
+    },
+    {
+      "name": "vrik",
+      "source": "temporal/vrik.c",
+      "sha256": "c6adab701290882fcd5907846689875f02ed763bea2f5e4f331d8a02b2b77136",
+      "profile": "vrik"
+    },
+    {
+      "name": "vrik_native",
+      "source": "temporal/vrik_native.c",
+      "sha256": "ed4e935864781056dc92c39215b529be93c77aef2dac997477915a42e3cc88ec",
+      "profile": "vrik"
+    },
+    {
+      "name": "vrik_pad_native",
+      "source": "temporal/vrik_pad_native.c",
+      "sha256": "f49df68da9cfe12f9308fd497dff0cd4243533df48a8be52c74acf0651b93ede",
+      "profile": "vrik"
+    },
+    {
+      "name": "vrik_hook",
+      "source": "temporal/vrik_hook.s",
+      "sha256": "627795ea83393ba516126f12e82c312e1724003a20ea2607321a4dc00f9a37aa"
+    },
+    {
+      "name": "observer",
+      "source": "geometry/observer.c",
+      "sha256": "7ff65172d7d7bd3d06be37de8ddb8d2951f727ef73519b2fd2f81240e983edec",
+      "profile": "vrik"
+    },
+    {
+      "name": "query_native",
+      "source": "geometry/query_native.c",
+      "sha256": "9a557f87c90ee14ac19ca0cd23c413ce445fb29eef0f807123686006a56a1ce9",
+      "profile": "vrik"
+    },
+    {
+      "name": "query_record",
+      "source": "geometry/query_record.c",
+      "sha256": "97c32e5b5ac77eeb8712537af08fcf62442d4ee207f95576adb4b736c3adbeb6",
+      "profile": "vrik"
+    },
+    {
+      "name": "query_dispatch",
+      "source": "geometry/query_dispatch.c",
+      "sha256": "578d95c39133b7629efc1e8ee2373c245ff3c950702ec467ce806cb41f96afdf",
+      "profile": "vrik"
+    },
+    {
+      "name": "query_timing",
+      "source": "geometry/query_timing.c",
+      "sha256": "5eadf6d07b454b4d23dd2b867089fa632eb7e51e6a21417d4dad99e008173ce4",
+      "profile": "vrik"
+    },
+    {
+      "name": "query_hooks",
+      "source": "geometry/query_hooks.s",
+      "sha256": "c35a5c32ceb94ea110802c70831168dea2a1c978464b2d9c2655077d05516a27"
+    },
+    {
+      "name": "aim",
+      "source": "aim/aim.c",
+      "sha256": "2169815acef8deb9b5b1d72147cca1486db6d1fbe9cfe9a0eb0257fd3675000c",
+      "profile": "vrik-aim"
+    },
+    {
+      "name": "aim_entry",
+      "source": "aim/aim_entry.S",
+      "sha256": "b35e6a10d3464d20ae364527b01a84250c8c8f90b14c692fd17bc66349e3aef3"
+    },
+    {
+      "name": "pose_observer",
+      "source": "pose/pose_observer.c",
+      "sha256": "85368059cedf47f02fec35b8e45c94e24754a2be5e9a1fbd16558139e8e49f87",
+      "profile": "vrik"
+    }
+  ]
+}

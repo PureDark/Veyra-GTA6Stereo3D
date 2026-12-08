@@ -11,7 +11,10 @@
 #include "veyra/gfx/NvidiaVrr.h"
 #include "veyra/engine/PresentationSettings.h"
 #include "veyra/engine/PresentCapture.h"
+#include "veyra/engine/NativePreviewComposite.h"
 #include "veyra/engine/DisplayStateService.h"
+#include "veyra/engine/DepthStereo.h"
+#include "veyra/engine/StereoVision.h"
 #include <chrono>
 #include <array>
 #include <optional>
@@ -30,7 +33,7 @@ public:
     // source (file playback). Retained for diagnostics; XeLL low latency must
     // stay enabled or the provider refuses generation (result -15).
     bool open(gfx::D3D12DeviceContext&, HWND, pipeline::EnhanceGraph&, bool captureCompatible=false, bool mediaClockPaced=false);
-    bool present(gfx::D3D12DeviceContext&,gfx::CommandSlotRing&,pipeline::EnhanceGraph&,unsigned slot,bool generated,bool referencesValid=true,int comparison=0,bool baseReference=false,float split=.5f,pipeline::FrameIdentity identity={},PreviewView view={},int64_t sourcePts100ns=-1,bool retainUnchanged=false);
+    bool present(gfx::D3D12DeviceContext&,gfx::CommandSlotRing&,pipeline::EnhanceGraph&,unsigned slot,bool generated,bool referencesValid=true,int comparison=0,bool baseReference=false,float split=.5f,pipeline::FrameIdentity identity={},PreviewView view={},int64_t sourcePts100ns=-1,bool retainUnchanged=false,bool nativePreview=false);
     void close();
     // Owner-thread graph replacement boundary. Native DXGI remains attached to
     // its HWND; provider-owned presentation must be shut down before its graph.
@@ -91,6 +94,8 @@ public:
     double cpuWaitMilliseconds(const gfx::CommandSlotRing& shared)const{return presentationQueue_?presentationRing_.cpuWaitMilliseconds():shared.cpuWaitMilliseconds();}
     uint64_t xessGeneratedCount() const {return sink_.xess()?sink_.xess()->generatedCount():0;}
     uint64_t xessPresentedCount() const {return sink_.xess()?sink_.xess()->presentedCount():0;}
+    const std::wstring& visionStatus() const { return visionStatus_; }
+    const std::wstring& stereoError() const { return stereoError_; }
     bool xessActive() const {return sink_.xess()!=nullptr;}
     bool xessFailed() const {return xessFailed_;}
     // Sustained under-rate may suppress SDK-owned XeSS-FG generation over a
@@ -137,6 +142,10 @@ private:
     int64_t lastPresentCallHost100ns_=0;
     bool providerOwnedPresentation_=false;
     PresentCapture* capture_=nullptr;
+    NativePreviewComposite nativePreviewComposite_;
+    bool nativePreviewHeld_=false;
+    uint32_t lastPreviewBadge_=0;
+    std::chrono::steady_clock::time_point nativePreviewUntil_{};
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> presentationQueue_;
     Microsoft::WRL::ComPtr<ID3D12Fence> presentationFence_;
     HANDLE presentationEvent_=nullptr;
@@ -144,6 +153,14 @@ private:
     diagnostics::GpuTimer gpuTimer_;
     gfx::PresentSink sink_;
     pipeline::GraphicsPass pass_;
+    std::unique_ptr<DepthStereo> stereo_;
+    std::unique_ptr<StereoVision> vision_;
+    uint64_t visionFrame_=0;
+    StereoSettings stereoSettings_{};
+    bool fullscreen_=false;
+    std::wstring stereoError_,visionStatus_;
+    bool stereoFailed_=false, stereoOriginalShown_=false;
+    void releaseStereo();
     pipeline::ComputePass presentMotionPass_;
     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>,2> presentMotion_;
     PreviewView previousXessView_{};

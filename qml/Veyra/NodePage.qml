@@ -1446,7 +1446,7 @@ VPage {
                 sourceComponent: card.node.type === "nr" ? nrEditor
                                : card.node.type === "color" ? colourEditor
                                : card.node.type === "sr" ? srEditor
-                               : card.node.type === "aa" ? aaEditor
+                               : card.node.type === "sharpen" ? sharpenEditor : card.node.type === "aa" ? aaEditor
                                : card.node.type === "beauty" ? beautyEditor
                                : card.node.type === "video-hdr" ? hdrEditor
                                : card.node.type === "protection" ? protectionEditor
@@ -1545,6 +1545,14 @@ VPage {
                 SrStageEditor { Layout.fillWidth: true; namePrefix: "node" }
 
 
+            }
+        }
+        Component {
+            id: sharpenEditor
+            SharpenEditor {
+                showPosition: false
+                params: (veyra.chain,veyra.sharpenParams,veyra.sharpenParamsAt(card.node.index))
+                onEdited: (key,amount) => veyra.setSharpenParameterAt(card.node.index,key,amount)
             }
         }
         Component {

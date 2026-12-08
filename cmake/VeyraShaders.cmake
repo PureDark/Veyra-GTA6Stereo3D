@@ -3,7 +3,7 @@
 
 function(veyra_find_dxc out_var)
   set(candidates "")
-  file(GLOB kit_roots "$ENV{ProgramFiles\(x86\)}/Windows Kits/10/bin/*")
+  file(GLOB kit_roots "$ENV{WindowsSdkDir}/bin/*" "$ENV{ProgramFiles\(x86\)}/Windows Kits/10/bin/*")
   if(kit_roots)
     list(SORT kit_roots ORDER DESCENDING)
     foreach(root IN LISTS kit_roots)

@@ -1,6 +1,102 @@
 {
  "entries": [
   {
+   "zh": "DAV2 Metric Small · 室内",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "DAV2 Metric Small · 室內",
+   "en": "DAV2 Metric Small · Indoor",
+   "ja": "DAV2 Metric Small · 屋内",
+   "ko": "DAV2 Metric Small · 실내"
+  },
+  {
+   "zh": "DAV2 Metric Small · 室外",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "DAV2 Metric Small · 室外",
+   "en": "DAV2 Metric Small · Outdoor",
+   "ja": "DAV2 Metric Small · 屋外",
+   "ko": "DAV2 Metric Small · 실외"
+  },
+  {
+   "zh": "游戏水平 FOV",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "遊戲水平 FOV",
+   "en": "Game horizontal FOV",
+   "ja": "ゲームの水平 FOV",
+   "ko": "게임 수평 FOV"
+  },
+  {
+   "zh": "虚拟眼距",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "虛擬眼距",
+   "en": "Virtual eye separation",
+   "ja": "仮想眼間距離",
+   "ko": "가상 양안 간격"
+  },
+  {
+   "zh": "立体输出",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "立體輸出",
+   "en": "Stereo output",
+   "ja": "立体出力",
+   "ko": "입체 출력"
+  },
+  {
+   "zh": "同一帧生成左右眼。使用 LeiaSR 时，将播放窗口移到裸眼 3D 显示器。",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "從同一幀產生左右眼影像。使用 LeiaSR 時，請將播放視窗移至裸眼 3D 顯示器。",
+   "en": "Both eyes use the same frame. For LeiaSR, move the playback window to the 3D display.",
+   "ja": "同じフレームから左右の映像を生成します。LeiaSR を使用する場合は再生ウィンドウを 3D ディスプレイに移動してください。",
+   "ko": "같은 프레임에서 양쪽 눈의 영상을 생성합니다. LeiaSR을 사용할 때는 재생 창을 3D 디스플레이로 옮기세요."
+  },
+  {
+   "zh": "左右分屏",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "左右並排",
+   "en": "Side by side",
+   "ja": "サイドバイサイド",
+   "ko": "좌우 분할"
+  },
+  {
+   "zh": "深度模型",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "深度模型",
+   "en": "Depth model",
+   "ja": "深度モデル",
+   "ko": "깊이 모델"
+  },
+  {
+   "zh": "视差强度",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "視差強度",
+   "en": "Disparity",
+   "ja": "視差の強さ",
+   "ko": "시차 강도"
+  },
+  {
+   "zh": "屏幕平面",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "螢幕平面",
+   "en": "Screen plane",
+   "ja": "スクリーン面",
+   "ko": "화면 평면"
+  },
+  {
+   "zh": "远",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "遠",
+   "en": "Far",
+   "ja": "遠",
+   "ko": "멀리"
+  },
+  {
+   "zh": "近",
+   "src": "qml/Veyra/ProPresentationRows.qml",
+   "zh-TW": "近",
+   "en": "Near",
+   "ja": "近",
+   "ko": "가까이"
+  },
+  {
    "zh": "\n仅观看：电脑输入已关闭，手柄由 PS5 处理。",
    "src": "src/ui/bridge/RemotePlay.cpp",
    "zh-TW": "\n僅觀看：電腦輸入已關閉，手把由 PS5 處理。",

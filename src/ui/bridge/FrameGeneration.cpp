@@ -1,6 +1,7 @@
 // QML bridge: FrameGeneration responsibilities.
 #include "veyra/engine/DisplayFgBudget.h"
 #include "../QmlPlayerBridge_p.h"
+#include "veyra/pipeline/G6CameraChannel.h"
 
 namespace veyra::ui {
 // --- frame generation --------------------------------------------------------
@@ -365,6 +366,42 @@ void QmlPlayerBridge::setOutputCustomFps(double value) {
     applyPresentation();
 }
 bool QmlPlayerBridge::presentationOwned() const { return impl_->snapshot.presentationProviderOwned; }
+void QmlPlayerBridge::startPs5PresetControl(){
+    auto* timer=new QTimer(this);
+    auto channel=std::make_shared<pipeline::g6::CameraChannel>();
+    auto poll=[this,channel,previousAddress=QString{},previousPort=0u]() mutable {
+        const QString address=impl_->prefs.value("stereoCameraAddress","").toString();
+        const unsigned port=impl_->prefs.value("stereoCameraPort",G6A_PORT).toUInt();
+        const bool desired=impl_->prefs.value("ps5ProRtPreset",true).toBool();
+        QString text;
+        if(address!=previousAddress||port!=previousPort){
+            if(channel->start(address.toStdString(),port,true)){
+                previousAddress=address;previousPort=port;
+            }else text=tr("无法打开 PS5 UDP 地址");
+        }
+        if(text.isEmpty()){
+            channel->requestProPreset(desired);
+            const auto state=channel->status();
+            if(!state.connected)text=tr("等待 Stereo3D ELF 连接");
+            else if(!(state.capabilities&G6RT_CAPABILITY))text=tr("已连接，当前 ELF 不支持光追预设");
+            else if(state.presetAck<0)text=tr("正在等待 PS5 确认下次启动的预设");
+            else if(state.presetAck==1)text=tr("PS5 保存失败，正在重试");
+            else{
+                text=desired?tr("已保存：下次启动使用 Pro 光追"):tr("已保存：下次启动使用基础光追");
+                if(state.presetActive<2)
+                    text+=state.presetActive?tr("。本局锁定 Pro 预设"):tr("。本局锁定基础预设");
+            }
+        }
+        if(ps5ProPresetStatus_!=text){ps5ProPresetStatus_=text;emit ps5ProPresetStatusChanged();}
+    };
+    connect(timer,&QTimer::timeout,this,std::move(poll));
+    timer->start(200);
+}
+int QmlPlayerBridge::ps5DataMode() const{return impl_->snapshot.running?impl_->snapshot.ps5DataMode:-1;}
+QString QmlPlayerBridge::ps5DataStatus() const{return impl_->snapshot.running?uiText(impl_->snapshot.ps5DataStatus):tr("开始采集后可控制 PS5 数据模式");}
+void QmlPlayerBridge::setPS5DataMode(bool enabled){impl_->engine.requestPS5DataMode(enabled);}
+QString QmlPlayerBridge::openXrStatus() const { return uiText(impl_->snapshot.openXrStatus); }
+QString QmlPlayerBridge::pdFrameGenerationStatus() const { return uiText(impl_->snapshot.pdFrameGenerationStatus); }
 QString QmlPlayerBridge::presentationStatus() const { return uiText(impl_->snapshot.presentationStatus); }
 void QmlPlayerBridge::applyPresentation() {
     auto& p = impl_->presentation;

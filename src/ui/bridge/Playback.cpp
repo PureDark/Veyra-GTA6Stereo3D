@@ -26,6 +26,12 @@ QString QmlPlayerBridge::durationText() const { return mmss(impl_->snapshot.dura
 // --- source -----------------------------------------------------------------
 QString QmlPlayerBridge::sourceName() const {
     if (impl_->sourceLabel.empty()) return QString();
+    if (impl_->snapshot.capture) {
+        const QString name = impl_->prefString("captureDeviceName");
+        if (!name.isEmpty()) return name;
+        if (!impl_->liveLabel.isEmpty()) return impl_->liveLabel;
+        return tr("采集设备");
+    }
     if(impl_->liveKind==QLatin1String("url"))return tr("网络视频 · %1").arg(impl_->liveLabel);
     return QFileInfo(utf8Of(impl_->sourceLabel)).fileName();
 }
@@ -511,9 +517,9 @@ void QmlPlayerBridge::setWindowMask(QObject* window, const QRectF& rect) {
     w->setMask(QRegion(rect.toAlignedRect()));
 }
 void QmlPlayerBridge::holdOriginal(bool held) {
-    // Releasing the key returns to whatever the 显示 page chose (off or split).
-    if (held) impl_->engine.comparison(1, false);
+    if (held) impl_->engine.comparison(1, false, .5f, true);
     else impl_->engine.comparison(impl_->compareMode, impl_->compareBase, float(impl_->compareSplit));
+    impl_->originalPreviewHeld = held;
     veyra::log::info("ui-compare", held ? "hold original on" : "hold original off");
 }
 void QmlPlayerBridge::stepFrame(int direction) {

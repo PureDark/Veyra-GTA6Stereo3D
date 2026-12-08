@@ -10,6 +10,7 @@
 #include "veyra/source/CaptureBuffer.h"
 #include "veyra/engine/ColorSettings.h"
 #include "veyra/engine/AntiAliasSettings.h"
+#include "veyra/engine/SharpenSettings.h"
 #include "veyra/engine/BeautySettings.h"
 namespace veyra::engine {
 inline constexpr uint32_t kMaxColorInstances = 6;
@@ -459,6 +460,7 @@ struct EnhancementSettings {
     uint32_t additionalColorCount=0;
     // Spatial anti-aliasing (#53). Instance zero is the list card; a node chain may
     // hold a second instance. Fixed capacity for the export shared-memory POD.
+    SharpenSettings sharpen;
     AntiAliasSettings antiAlias;
     std::array<AntiAliasSettings,kMaxAntiAliasInstances-1> additionalAntiAlias{};
     uint32_t additionalAntiAliasCount=0;
@@ -547,6 +549,7 @@ struct EnhancementSettings {
         for(size_t i=0;i<active.additionalColors.size();++i)
             if(i>=additionalColorCount||!additionalColors[i].enabled)active.additionalColors[i]={};
         if(!videoHdr.enabled)active.videoHdr=defaults.videoHdr;
+        active.sharpen=sharpen.active();
         active.antiAlias=antiAlias.active();
         for(size_t i=0;i<active.additionalAntiAlias.size();++i)
             active.additionalAntiAlias[i]=i<additionalAntiAliasCount?additionalAntiAlias[i].active():AntiAliasSettings{};
@@ -611,6 +614,7 @@ struct EnhancementSettings {
         video.videoHdr.enabled=videoHdr.enabled;
         // Anti-aliasing thresholds and history weights are uniforms; the method,
         // tier and temporal mode decide which passes exist.
+        if(video.sharpen.sameStructure(target.sharpen))video.sharpen=target.sharpen;
         if(video.antiAlias.sameStructure(target.antiAlias))video.antiAlias=target.antiAlias;
         for(size_t i=0;i<additionalAntiAlias.size();++i)
             if(video.additionalAntiAlias[i].sameStructure(target.additionalAntiAlias[i]))video.additionalAntiAlias[i]=target.additionalAntiAlias[i];
@@ -695,6 +699,7 @@ struct EnhancementSettings {
         if(additionalColorCount>additionalColors.size())return "too many color instances";
         for(uint32_t i=0;i<additionalColorCount;++i)
             if(auto error=additionalColors[i].validate();!error.empty())return error;
+        if(auto error=sharpen.validate();!error.empty())return error;
         if(auto error=antiAlias.validate();!error.empty())return error;
         if(additionalAntiAliasCount>additionalAntiAlias.size())return "too many anti-aliasing instances";
         for(uint32_t i=0;i<additionalAntiAliasCount;++i)

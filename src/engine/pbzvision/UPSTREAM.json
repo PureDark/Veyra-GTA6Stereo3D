@@ -1,0 +1,34 @@
+{
+  "source": "PBZStereo3D",
+  "head": "8da64f2603a538b65ec5cc1995244b742a72fefe",
+  "working_tree": "User local modifications included; hashes identify the imported source",
+  "files": {
+    "src\\stereo\\Nvidia3DVisionOutput.h": "16efe037717ddbd689fe0b098309a5fc2c09cc5ddb330cd7dfa6cbd7458f6aef",
+    "src\\stereo\\NvidiaCadence.h": "0991ac27e5846d2ec603ab2805ba464ec616a34e9489e59e08b5fd943837ea98",
+    "src\\stereo\\NvidiaColor.h": "464b5936a0ab6508fca70dece7924ae176ed411f0817db3d64a07049d9554d72",
+    "src\\stereo\\NvidiaDisplayMode.h": "d726626c7c4ab9fc31b418fd3fddba49f6327adc0ce3d4c8a9eeaa2d53a7ac9c",
+    "src\\stereo\\NvidiaEmitter.h": "d365913db8383e643e4fe7139ab408fc5d03cd3d66bc8f91b6860afaa8ed5989",
+    "src\\stereo\\NvidiaExposureTiming.h": "6aa5399584db5e1a165938d6cbd44d1d6597ac61741bbb627d8f2911a6756fbc",
+    "src\\stereo\\NvidiaOutputHistory.h": "b1ad91269296f8b7521693d6cf7ddc18559ba2dcf4427a50399eae60b4269e62",
+    "src\\stereo\\NvidiaProfiles.h": "ea17508bb0acda604f204780fc61d7e094213668b3677c77f705e495b9627944",
+    "src\\stereo\\NvidiaRateHUD.h": "12f215bb412e5e973a9eef2c0f24cda21790bde8e40b0363682c974ffc30941e",
+    "src\\stereo\\NvidiaScanoutFrames.h": "01dc0167d8ddabe671f5bd8d8d0f1f572ef37966c3cd1ee50b57a0bf4ef5f6d3",
+    "src\\stereo\\NvidiaScanoutMMCSS.h": "7292291bb5bd5d7e6fcb500bcb7d4662b43360f269bbec83783f7d7c7accc091",
+    "src\\stereo\\NvidiaSourceGate.h": "3d8c3454095f03f5fb97e210af035c81e52cd4dd172565efa619d1fce483a3cd",
+    "src\\stereo\\NvidiaStartup.h": "69ce5dbb5c992484f2c27cbdf9883b09499ecf4f69b9d6f35ffe58f76a7b748c",
+    "src\\stereo\\NvidiaSyncClock.h": "2dcdde8f6e82c78f6e17650daa44ad6b9d2c8114ba0a10273a97818720a26d80",
+    "src\\stereo\\NvidiaTelemetry.h": "d3f4ef8d1da81bdb3a81650189e7f95ad999dea83b509f4659553cc2fb2878c3",
+    "src\\stereo\\Nvidia3DVisionOutput.cpp": "f0ffdfb55cf68b0c3c6737bc6869dfed467b84aea364036eadf338438bd424a1",
+    "src\\stereo\\NvidiaEmitter.cpp": "42e8b903dcbfc6a6cfdac3537623a264fa5cc33c1f2b68f6a5393b79a6216b39",
+    "src\\stereo\\NvidiaDisplayMode.cpp": "8f8bc83ca8727e99cc079869510491216cc0095e6ba5f8ff76a67878aec7c481",
+    "src\\stereo\\PairPacing.h": "2a920a037bbefa8ec3db783b4beb7c67b04f4dbd5446ea8e6d49ab5565bc9f25",
+    "src\\stereo\\PairTimeline.h": "970b2e45f03d4fd9ef5dcfd251dbd345f3c14de7ca36bfb257a347a2e0f89f08",
+    "src\\stereo\\EmitterControlProtocol.h": "5bc50bd9d9e8142f64f61ddb3e0f487ffdaa7e54883b212403c89ec1a055b0bf"
+  },
+  "adaptation": [
+    "Host Frame and native scanout API reduced to fields used by output backend.",
+    "Removed game private-command scopes; Veyra owns and fences its command lists.",
+    "NvidiaDisplayMode Release waits up to 5s for restoration on shutdown.",
+    "Line endings normalized; donor working tree untouched."
+  ]
+}

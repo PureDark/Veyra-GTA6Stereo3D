@@ -793,6 +793,95 @@ bool QmlPlayerBridge::dlaaAllowed() {
     emit notice(reason.isEmpty() ? tr("DLAA 需要支持 DLSS 的 NVIDIA RTX 显卡") : tr("DLAA 不可用：%1").arg(reason), true);
     return false;
 }
+namespace {
+QVariantMap sharpenMap(const engine::ChainNode* node,int index){
+    const auto s=node?node->sharpen:engine::SharpenSettings{};
+    const auto m=size_t(s.method);const auto& effect=engine::kSharpenEffects[m];
+    QVariantList parameters;
+    for(size_t p=0;p<effect.count;++p){const auto& desc=effect.parameters[p];
+        parameters.push_back(QVariantMap{{"key",desc.name},{"label",QString::fromUtf8(desc.label)},
+            {"value",double(s.values[m][p])},{"minimum",double(desc.minimum)},{"maximum",double(desc.maximum)},
+            {"initial",double(desc.initial)},{"integral",desc.integral}});
+    }
+    return {{"index",index},{"enabled",node&&node->enabled},{"method",int(s.method)},
+        {"position",int(s.position)},{"parameters",parameters},{"summary",QString::fromUtf8(effect.label)}};
+}
+bool applySharpenKey(engine::SharpenSettings& s,bool& enabled,const QString& key,double value){
+    if(!std::isfinite(value))return false;
+    if(key=="enabled"){enabled=value!=0;return true;}
+    if(key=="method"){if(value<0||value>4||std::floor(value)!=value)return false;s.method=engine::SharpenMethod(int(value));return true;}
+    if(key=="position"){if(value<0||value>1||std::floor(value)!=value)return false;s.position=engine::SharpenPosition(int(value));return true;}
+    const auto m=size_t(s.method);
+    for(size_t p=0;p<engine::kSharpenEffects[m].count;++p)
+        if(key==QLatin1String(engine::kSharpenEffects[m].parameters[p].name)){s.values[m][p]=float(value);return true;}
+    return false;
+}
+}
+bool QmlPlayerBridge::sharpenEnabled() const {
+    const auto* node = impl_->chain.firstOf(engine::EffectType::Sharpen);
+    return node && node->enabled;
+}
+void QmlPlayerBridge::setSharpenEnabled(bool enabled) {
+    if (enabled != sharpenEnabled()) (void)setSharpenParameter(QStringLiteral("enabled"), enabled ? 1 : 0);
+}
+QVariantMap QmlPlayerBridge::sharpenParams() const {
+    for (uint32_t i = 0; i < impl_->chain.nodeCount; ++i)
+        if (impl_->chain.nodes[i].type == engine::EffectType::Sharpen) return sharpenMap(&impl_->chain.nodes[i], int(i));
+    return sharpenMap(nullptr, -1);
+}
+QVariantMap QmlPlayerBridge::sharpenParamsAt(int index) const {
+    if (index < 0 || uint32_t(index) >= impl_->chain.nodeCount ||
+        impl_->chain.nodes[index].type != engine::EffectType::Sharpen) return sharpenMap(nullptr, -1);
+    return sharpenMap(&impl_->chain.nodes[index], index);
+}
+bool QmlPlayerBridge::setSharpenParameter(const QString& key, double value) {
+    auto& c = impl_->chain;
+    for (uint32_t i = 0; i < c.nodeCount; ++i)
+        if (c.nodes[i].type == engine::EffectType::Sharpen) return setSharpenParameterAt(int(i), key, value);
+    if (c.mode != engine::ChainMode::List) { emit notice(tr("请先添加锐化节点"), true); return false; }
+    // The list card's instance exists once it is used, stored after the grades
+    // where toChain() puts it; compileChainExecutionPlan places it before or
+    // after NR according to the selected position.
+    engine::ChainNode node; node.type = engine::EffectType::Sharpen;
+    bool enabled = false;
+    if (!applySharpenKey(node.sharpen, enabled, key, value)) return false;
+    node.enabled = node.sharpen.enabled = enabled;
+    if (!node.sharpen.validate().empty()) return false;
+    if (c.nodeCount >= engine::kMaxChainNodes) { emit notice(tr("效果链已满"), true); return false; }
+    uint32_t insertAt = 0;
+    while (insertAt < c.nodeCount && c.nodes[insertAt].type == engine::EffectType::Color) ++insertAt;
+    const auto before = std::make_unique<engine::EffectChain>(c);
+    const int selected = impl_->selectedNr, colourSelected = impl_->selectedColour;
+    for (uint32_t i = c.nodeCount; i > insertAt; --i) c.nodes[i] = c.nodes[i - 1];
+    c.nodes[insertAt] = node; ++c.nodeCount;
+    if (impl_->selectedNr >= int(insertAt)) ++impl_->selectedNr;
+    if (impl_->selectedColour >= int(insertAt)) ++impl_->selectedColour;
+    if (!impl_->revalidate(true)) {
+        const auto error = impl_->validation.message;
+        c = *before; impl_->selectedNr = selected; impl_->selectedColour = colourSelected; impl_->revalidate();
+        emit notice(uiText(error), true); return false;
+    }
+    emit settingsChanged(); emitChainChanged();
+    return true;
+}
+bool QmlPlayerBridge::setSharpenParameterAt(int index, const QString& key, double value) {
+    auto& c = impl_->chain;
+    if (index < 0 || uint32_t(index) >= c.nodeCount || c.nodes[index].type != engine::EffectType::Sharpen) return false;
+    auto& node = c.nodes[index];
+    const auto before = node; const bool wasValid = chainValid();
+    bool enabled = node.enabled;
+    if (!applySharpenKey(node.sharpen, enabled, key, value)) return false;
+    node.enabled = node.sharpen.enabled = enabled;
+    if (!node.sharpen.validate().empty()) { node = before; return false; }
+    if (node == before) return true;
+    const bool accepted = impl_->revalidate(true);
+    if (!accepted) { const auto error = impl_->validation.message; node = before; impl_->revalidate(); emit notice(uiText(error), true); }
+    emit settingsChanged();
+    // The switch also strikes the chip through; parameters notify only their group.
+    if (before.enabled != node.enabled) emitChainChanged();
+    else emitParameterChanged(&QmlPlayerBridge::sharpenChanged, wasValid);
+    return accepted;
+}
 bool QmlPlayerBridge::antiAliasEnabled() const {
     const auto* node = impl_->chain.firstOf(engine::EffectType::AntiAliasing);
     return node && node->enabled;

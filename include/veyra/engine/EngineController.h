@@ -70,7 +70,8 @@ struct PlayerSnapshot {
     // XeSS/FSR owns Present; the UI greys the pacing controls when true.
     bool presentationProviderOwned=false;
     uint64_t presentationRevision=0;
-    std::wstring presentationStatus;
+    int ps5DataMode=-1;std::wstring ps5DataStatus;
+    std::wstring presentationStatus,pdFrameGenerationStatus,openXrStatus;
     TransportState transport=TransportState::Empty;
     uint64_t sessionId=0,rejectedRevision=0;float volume=1;bool muted=false,audioAvailable=false;
     // Video memory that kept growing with no settings change (MiB above the session's low point),
@@ -104,7 +105,7 @@ struct PlayerSnapshot {
     std::wstring colorStatus;
     // Custom (format label): the source's HDR format as one word ("Dolby Vision
     // P7", "HDR Vivid", "HDR10+", "HDR10", "HLG", "SDR"). The start-up badge and
-    // the player bar both read it; empty for captures and images.
+    // the player bar both read it; captures use their effective input transfer.
     std::wstring sourceHdrLabel;
     std::wstring videoHdrStatus;
     // Beauty nodes: whether the graph runs any, the faces the shared tracker saw a
@@ -128,6 +129,8 @@ struct PlayerSnapshot {
     // Source geometry for the UI: coded size and the container's display aspect
     // ratio (0 = use coded size). Known at open time, before the first frame.
     uint32_t sourceWidth=0,sourceHeight=0;
+    // Actual native reconstruction extents; zero while ordinary HDMI is shown.
+    std::array<uint32_t,4> nativeDlssExtents{};
     bool sourceHdr=false;
     // The source's own HDR numbers, straight from the container. They survive the
     // hardware-decode path, where there is no CPU luma to measure a histogram from.
@@ -233,6 +236,7 @@ public:
     bool prewarmEnhancement(EnhancementSettings,unsigned width=1920,unsigned height=1080);
     void setEnhancementPrewarmEnabled(bool);
     bool requestSettings(EnhancementSettings,std::optional<ChainRuntimeOrder> = std::nullopt,uint64_t* acceptedRevision=nullptr);
+    void requestPS5DataMode(bool);
     void requestPresentation(PresentationSettings);
     void open(HWND video,const std::wstring& path,PlayerOptions options);
 #ifdef VEYRA_ENABLE_REMOTEPLAY
@@ -276,7 +280,7 @@ public:
     remoteplay::ControllerFeedback xboxFeedback();
 #endif
     void stop();
-    void comparison(int mode,bool base,float split=.5f){comparisonMode_=mode;comparisonBase_=base;comparisonSplit_=std::clamp(split,0.0f,1.0f);}
+    void comparison(int mode,bool base,float split=.5f,bool nativePreview=false){nativePreviewHeld_=nativePreview;comparisonMode_=mode;comparisonBase_=base;comparisonSplit_=std::clamp(split,0.0f,1.0f);}
     void pause(bool p);
     bool setPlaybackRate(double rate);
     void setFullscreenMemoryProtection(bool enabled);
@@ -372,6 +376,7 @@ private:
     std::atomic<bool> fullscreenMemoryProtection_{false};
     std::atomic<bool> hdrCoverageObserved_{false};
     int pendingAudioTrack_=-1;uint64_t pendingAudioSession_=0; // mutex_
+    std::atomic<bool> nativePreviewHeld_{false};
     std::atomic<int> comparisonMode_{0};std::atomic<bool> comparisonBase_{false};std::atomic<float> comparisonSplit_{.5f};
     // Guarded by mutex_: DLSSG MultiFrameCountMax of the active session.
     int fgMultiFrameMaxCap_=0;

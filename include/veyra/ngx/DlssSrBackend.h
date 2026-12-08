@@ -38,6 +38,7 @@ public:
         // DLAA: the feature runs at its own size (input == output) in the DLAA perf
         // mode instead of the 1:1 bypass below.
         bool nativeResolution = false;
+        bool lowResolutionMotion = false, depthInverted = false;
     };
 
     struct EvalDesc {
@@ -49,6 +50,7 @@ public:
         float jitterOffsetX;
         float jitterOffsetY;
         float sharpness;
+        ID3D12Resource* biasCurrentColorMask = nullptr;
     };
 
     // Creates the SR feature through the core NGX API. The core host must be

@@ -4,6 +4,8 @@
 
 # Veyra
 
+**[GTA VI Stereo3D · 使用与构建](GTA6Stereo3D/README.md)**
+
 <!-- veyra-creator-and-tutorials:start -->
 <p align="center">
   <strong>作者主页 / Creator</strong>：

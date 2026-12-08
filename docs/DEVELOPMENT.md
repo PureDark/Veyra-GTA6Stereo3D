@@ -47,4 +47,6 @@ py -3.11 -X utf8 -B -I scripts/acceptance/build-recording-handoff.py --task code
 
 PS5 使用新的独立 Chiaki stage，按 `scripts/remoteplay/patches/0001..0003` 顺序打补丁并运行 verify-chiaki-stage.py；保留原 stage。nanopb 生成器需把依赖包的 protobuf/tools/protoc 放入**子进程** PATH。不得改全局 PATH 或复用未核验的生成缓存。
 
+Windows 单目视频转 SBS / LeiaSR 的模型导出、SDK 配置与 GPU 验证见 [DEPTH_STEREO.md](DEPTH_STEREO.md)。
+
 Linux 独立 OBS 模块与验证见 [OBS_FILTER.md](OBS_FILTER.md)。

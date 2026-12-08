@@ -1,3 +1,4 @@
+#include "bridge/StereoPreferences.h"
 // QML bridge: Core responsibilities.
 #include "QmlPlayerBridge_p.h"
 #include "veyra/sink/AudioGain.h"
@@ -104,6 +105,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             ceiling=nextCeiling;text=nextText;emit fgChoicesChanged();
         });
     connect(this,&QmlPlayerBridge::settingsChanged,this,&QmlPlayerBridge::fgChoicesChanged);
+    startPs5PresetControl();
     auto* capabilityTimer=new QTimer(this);
     connect(capabilityTimer,&QTimer::timeout,this,[this,reported=currentEffectCapabilities(),priorityRevision=uint64_t(-1)]() mutable {
         if(gfx::gpuPriorityStatus().state==gfx::GpuPriorityState::Pending)gfx::applyRequestedGpuPriority();
@@ -339,6 +341,9 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     {
         const auto saved = impl_->prefs.value(QStringLiteral("presentation")).toMap();
         auto& pr = impl_->presentation;
+        pr.stereo=readStereoSettings(impl_->prefs);
+        pr.nativeDlss=readNativeDlssSettings(impl_->prefs);
+        if (!pr.stereo.valid()) pr.stereo={};
         pr.hdrFgCompatibility = impl_->prefBool("hdrFgCompatibility", false);
         if (!saved.isEmpty()) {
             pr.enabled = saved.value(QStringLiteral("lowQueue")).toBool();
@@ -620,6 +625,11 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             if (s.transport == engine::TransportState::Playing && !s.image && !s.failed &&
                 s.frames > 0 && impl_->formatBadgeSession != s.sessionId)
                 showFormatBadge(s);
+            if (impl_->originalPreviewBadge &&
+                (s.transport != engine::TransportState::Playing || !s.presentationEffective.nativeDlss.enabled || !s.nativeDlssExtents[0])) {
+                ++impl_->originalPreviewBadgeRevision;
+                impl_->originalPreviewBadge->hide();
+            }
             // A Bilibili stream that failed to open gets one attempt per remaining
             // mirror before the failure is reported. The mirrors are the same
             // rendition on different nodes, so a single unreachable node is the usual

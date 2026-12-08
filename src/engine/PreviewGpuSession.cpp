@@ -25,7 +25,7 @@ bool PreviewGpuSession::requestAllowed(const EnhancementSettings& settings){
     return settings.validate().empty()&&(settings.nr||settings.sr)&&settings.multiplier==1&&
         currentNrRuntime(settings.nrRuntime)==NrRuntime::Ampere&&settings.activeNrLayerCount()<=1&&!settings.activeAutoNrLayerCount()&&
         !settings.videoHdr.enabled&&!settings.color.enabled&&settings.additionalColorCount==0&&
-        !settings.antiAlias.enabled&&settings.additionalAntiAliasCount==0&&!settings.beautyEnabled()&&
+        !settings.antiAlias.enabled&&settings.additionalAntiAliasCount==0&&!settings.beautyEnabled()&&!settings.sharpen.enabled&&
         // A prewarmed graph is built without the preview-only reuse pass, so it
         // must never be adopted for a session that asked for reuse.
         settings.nrReuse==NrReuseMode::Off&&!settings.exclusion.enabled&&
@@ -41,15 +41,15 @@ bool PreviewGpuSession::computeAllowed(const gfx::AdapterInfo& adapter,const pip
         desc.nrRuntime==NrRuntime::Original&&desc.nrLayersExtent.size()==2&&
         desc.nrLayersExtent[0]==pipeline::Extent{1920,1080}&&desc.nrLayersExtent[1]==pipeline::Extent{1920,1080}&&
         !desc.exclusion.enabled&&!desc.nrBeforeSr&&!desc.runtimeNodeOrder&&!desc.hdrInput&&!desc.hdrOutput&&!desc.videoHdr.enabled&&
-        !desc.color.enabled&&!desc.additionalColorCount&&!desc.antiAliasActive()&&!desc.beautyActive()&&!desc.nrHoldStrength&&desc.nrReuse==NrReuseMode::Off&&
+        !desc.color.enabled&&!desc.additionalColorCount&&!desc.antiAliasActive()&&!desc.beautyActive()&&!desc.sharpen.enabled&&!desc.nrHoldStrength&&desc.nrReuse==NrReuseMode::Off&&
         !desc.nrTemporal&&std::none_of(desc.nrLayersTemporal.begin(),desc.nrLayersTemporal.end(),[](bool enabled){return enabled;})&&
         desc.opticalFlowBackend==OpticalFlowBackend::Nvidia&&desc.enableFg&&
         desc.frameGenerationBackend==FrameGenerationBackend::Dlss&&(desc.fgMultiplier==2||desc.fgMultiplier==3);
 }
 bool PreviewGpuSession::configureQueue(const pipeline::EnhanceGraphDesc& desc,bool allowAutomatic){
     if(!ring.initialized())return false;
-    const bool compute=GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_COMPUTE",nullptr,0)||
-        (allowAutomatic&&!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_DIRECT",nullptr,0)&&computeAllowed(context.adapter(),desc));
+    const bool compute=!desc.openXr&&!desc.pdFrameGeneration&&!desc.sharpen.enabled&&(GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_COMPUTE",nullptr,0)||
+        (allowAutomatic&&!GetEnvironmentVariableW(L"VEYRA_TEST_GRAPH_DIRECT",nullptr,0)&&computeAllowed(context.adapter(),desc)));
     if((ring.queue()->GetDesc().Type==D3D12_COMMAND_LIST_TYPE_COMPUTE)==compute)return true;
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> candidate;
     if(compute){

@@ -1,4 +1,6 @@
 #pragma once
+#include "veyra/engine/NativeDlssSettings.h"
+#include "veyra/engine/DepthStereoSettings.h"
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
@@ -29,8 +31,10 @@ struct PresentationSettings {
     // explicit Vsync (G-SYNC/FreeSync + V-SYNC, see presentationVsync below).
     bool variableRefresh=false;
     NvidiaLowLatency nvidiaLowLatency=NvidiaLowLatency::Off;
+    StereoSettings stereo{};
+    NativeDlssSettings nativeDlss{};
     bool operator==(const PresentationSettings&) const = default;
-    bool valid()const{return unsigned(mode)<=2&&unsigned(display)<=2&&unsigned(outputRate)<=2&&unsigned(nvidiaLowLatency)<=1&&std::isfinite(customFps)&&customFps>=1.0&&customFps<=1000.0;}
+    bool valid()const{return nativeDlss.valid()&&stereo.valid()&&unsigned(mode)<=2&&unsigned(display)<=2&&unsigned(outputRate)<=2&&unsigned(nvidiaLowLatency)<=1&&std::isfinite(customFps)&&customFps>=1.0&&customFps<=1000.0;}
 };
 // Who owns the low queue in the interface: on an NVIDIA adapter the two
 // NVIDIA states (开 implies it, 关 clears it); on another adapter the

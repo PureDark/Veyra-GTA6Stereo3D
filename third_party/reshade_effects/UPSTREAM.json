@@ -1,0 +1,72 @@
+[
+  {
+    "repo": "OopyDoopy/CAS-for-Reshade",
+    "commit": "b6f66c8795a2ac527978e40c2c7bcb2fecd9a781",
+    "path": "CAS.fx",
+    "local": "CAS.fx",
+    "sha256": "cc72b27126a201ac053e4c7eda940666e49997ed585678f2f8f972821eb52a6d"
+  },
+  {
+    "repo": "BarbatosAWLS/Reshade-Shaders",
+    "commit": "1adf127d81fc0fdb9941bfb32a93fb46cc594770",
+    "path": "Shaders/BaBa_Sharpen_NIS.fx",
+    "local": "BaBa_Sharpen_NIS.fx",
+    "sha256": "b03d1398dd6796623c6818ca4af1bf2aca5bf3d4ed8bbc76a6296063908d2c30"
+  },
+  {
+    "repo": "crosire/reshade-shaders",
+    "commit": "bcb5ba54199f4455026dd8ba66dc1b74461d3152",
+    "path": "Shaders/AdaptiveSharpen.fx",
+    "local": "AdaptiveSharpen.fx",
+    "sha256": "fd492a91551b3f40045ce65ea04f86d1632832b8fd8ea077e73606ffec396808"
+  },
+  {
+    "repo": "CeeJayDK/SweetFX",
+    "commit": "93ddf39b357f5da534ed6d34ba4ec8cc7dcfa361",
+    "path": "Shaders/SweetFX/LumaSharpen.fx",
+    "local": "LumaSharpen.fx",
+    "sha256": "7b358ebbdaa7bc4c44ebf6e9d41afcb3f21ee3dde5c5f85bf40201d5c6044680"
+  },
+  {
+    "repo": "CeeJayDK/SweetFX",
+    "commit": "93ddf39b357f5da534ed6d34ba4ec8cc7dcfa361",
+    "path": "LICENSE",
+    "local": "SweetFX-LICENSE",
+    "sha256": "9b2e0b3ff53493f211e39390947716cd16ee559303dac0713ad4b12228dbce51"
+  },
+  {
+    "repo": "Mortalitas/GShade",
+    "commit": "1faaafb252099ff7aebaa7aebba0f7c9b4b26397",
+    "path": "Shaders/Clarity.fx",
+    "local": "Clarity.fx",
+    "sha256": "91e755cae2a3f0da7c664958305b7da3b53c9819dcc0cd597d04ff2bfa80a81f"
+  },
+  {
+    "repo": "BarbatosAWLS/Reshade-Shaders",
+    "commit": "1adf127d81fc0fdb9941bfb32a93fb46cc594770",
+    "path": "Shaders/Includes/bb_reshade.fxh",
+    "local": "Includes/bb_reshade.fxh",
+    "sha256": "180a59b4cdf7ff01083310015b50a0369edf36c10da655c8b912b4c9e949d950"
+  },
+  {
+    "repo": "BarbatosAWLS/Reshade-Shaders",
+    "commit": "1adf127d81fc0fdb9941bfb32a93fb46cc594770",
+    "path": "Shaders/Includes/bb_colorspace.fxh",
+    "local": "Includes/bb_colorspace.fxh",
+    "sha256": "223887b79e92aa120581869609787e780a0d8ec8a6d7c802a58102b70303d0a7"
+  },
+  {
+    "repo": "crosire/reshade-shaders",
+    "commit": "fd0022170615ce0d8162d219bff07232fa6dd84f",
+    "path": "Shaders/ReShade.fxh",
+    "local": "ReShade.fxh",
+    "sha256": "6dabfbbaf968c3871905d2ea17f96572ff7b1cec01310b5d0e5252b66b30174f"
+  },
+  {
+    "repo": "crosire/reshade-shaders",
+    "commit": "fd0022170615ce0d8162d219bff07232fa6dd84f",
+    "path": "Shaders/ReShadeUI.fxh",
+    "local": "ReShadeUI.fxh",
+    "sha256": "78adf672df47460297eb9fe6dd238d2aafa24510b52b84feb1a745dff70eb901"
+  }
+]

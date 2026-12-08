@@ -32,9 +32,11 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 #include <cstdint>
+#include <array>
 #include <cstring>
 #include <emmintrin.h>
 #include <mutex>
+#include <memory>
 extern "C" {
 #include <libavutil/buffer.h>
 #include <libavutil/frame.h>
@@ -69,6 +71,11 @@ struct CaptureUploadFrame {
     uint64_t pictureId = 0, pictureOver = 0;
     unsigned pictureMax8 = 0;
     uint64_t fallbacks = 0;
+    std::shared_ptr<AVFrame> g6Data; // Retained companion; data frames never own a color frame.
+    uint32_t g6PairId=0;
+    std::array<uint32_t,12> g6FrameInfo{}; // Validated capture tag: flags/TAA/time/extent/jitter/convention/profile.
+    std::array<uint32_t,16> g6Identity{}; // Protocol v7 session/render/command/eye/matrix digest.
+    bool g6Pair=false,g6Marker=false,g6Single=false;
 
     // Last GPU list that reads the upload buffer (set by the graph).
     void gpuRead(ID3D12Fence* object, uint64_t value) { std::lock_guard lock(mutex_); fence_ = object; fenceValue_ = value; }

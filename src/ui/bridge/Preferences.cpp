@@ -1,7 +1,9 @@
+#include "StereoPreferences.h"
 // QML bridge: Preferences responsibilities.
 #include "../QmlPlayerBridge_p.h"
 #include "veyra/ngx/AnrProvider.h"
 #include "veyra/gfx/AmfFrcBackend.h"
+#include "veyra/pipeline/EnvironmentPreview.h"
 
 namespace veyra::ui {
 // --- shell preferences -------------------------------------------------------
@@ -78,6 +80,10 @@ QVariantList QmlPlayerBridge::readComponentList() const {
     // Read from the runtime manifest the build produces rather than a list written
     // by hand here, so the page cannot claim a component the package lacks.
     QVariantList out;
+    const auto reshade=runtime::applicationRoot()/L"veyra_reshade_runtime.dll";
+    out<<QVariantMap{{"name",QStringLiteral("ReShade FX · CAS / NIS / LumaSharpen / AdaptiveSharpen / Clarity")},
+        {"detail",tr("原生离屏运行时；来源与许可见 licenses/reshade 和 THIRD_PARTY_NOTICES.md")},
+        {"loaded",std::filesystem::exists(reshade)},{"experimental",false}};
     const auto anrDirectory=ngx::AnrProvider::directory(runtime::localRuntimeDirectory().wstring());
     out<<QVariantMap{{"name",QStringLiteral("ANR FG")},{"detail",QString::fromStdWString(anrDirectory)},
         {"loaded",ngx::AnrProvider::available(runtime::localRuntimeDirectory().wstring())},{"experimental",true}};
@@ -202,10 +208,41 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         // cap (0 keeps the presented rate).
         {"recordBitrateMbps", {0, 400}},
         {"recordFps", {0, 240}},
+        {"stereoEyeSeparationMm", {0, 800}},
+        {"stereoSimulatedHmdProfile", {0,1}}, {"stereoSimulatedHmdMotion", {0,3}},
+        {"stereoCameraPort", {1,65535}}, {"stereoAfwMode", {0,7}}, {"stereoMonoDistanceMm", {0,100000}}, {"stereoPdFgBackend", {1,3}}, {"stereoPdFgMultiplier", {2,6}}, {"stereoAfwIgnoreMotion", {10,10000}}, {"stereoWorldScale", {10,100}},
+        {"stereoCameraScale", {10,1000}}, {"stereoCameraDistanceMm", {-10000,10000}}, {"stereoCameraFovOffset", {-45,45}},
+        {"stereoHeadGain", {0,200}}, {"stereoHeadLimitMm", {0,200}}, {"stereoHeadSmoothing", {0,100}}, {"stereoCameraRecenter", {0,1000000000}},
+        {"stereoConvergenceMm", {100, 100000}},
+        {"stereoProjection", {0, 5}},
+        {"stereoReferenceDepthMm", {100, 20000}},
+        {"stereoReferenceScale", {10, 100}},
+        {"stereoKeepFovConstraint", {0, 1}},
+        {"stereoScreenWidthMm", {100, 3000}},
+        {"stereoViewingDistanceMm", {100, 2500}},
+        {"stereoPhysicalIpdMm", {0, 100}},
+        {"stereoNativeNearUm", {1, 10000000}},
+        {"stereoNativeFarMm", {0, 10000000}},
+        {"stereoVisionProtocol", {0, 1}},
+        {"stereoVisionHz", {120, 240}},
+        {"stereoVisionOffset120", {-8000, 8000}}, {"stereoVisionExposure120", {500, 7000}},
+        {"stereoVisionOffset180", {-8000, 8000}}, {"stereoVisionExposure180", {500, 7000}},
+        {"stereoVisionOffset200", {-8000, 8000}}, {"stereoVisionExposure200", {500, 7000}},
+        {"stereoVisionOffset240", {-8000, 8000}}, {"stereoVisionExposure240", {500, 7000}},
+        {"stereoVisionOffsetXpand", {-8000, 8000}}, {"stereoVisionExposureXpand", {500, 7000}},
+        {"stereoGripLPosXmm", {-300,300}}, {"stereoGripLRotXdeg", {-180,180}},
+        {"stereoGripLPosYmm", {-300,300}}, {"stereoGripLRotYdeg", {-180,180}},
+        {"stereoGripLPosZmm", {-300,300}}, {"stereoGripLRotZdeg", {-180,180}},
+        {"stereoGripRPosXmm", {-300,300}}, {"stereoGripRRotXdeg", {-180,180}},
+        {"stereoGripRPosYmm", {-300,300}}, {"stereoGripRRotYdeg", {-180,180}},
+        {"stereoGripRPosZmm", {-300,300}}, {"stereoGripRRotZdeg", {-180,180}},
+        {"stereoOutput", {0, 4}}, {"stereoModel", {0, 7}}, {"stereoFov", {30, 150}},
+        {"nativeDlssModel", {0, 2}},
+        {"stereoStrength", {0, 40}}, {"stereoConvergence", {0, 100}},
         {"virtualCameraFps", {0, 120}},
         // Instant replay (#103): seconds the buffer keeps.
         {"replaySeconds", {15, 600}}};
-    static const QStringList flags{"recordHevc", "recordAudio", "recordMic", "recordMicTrack", "replayEnabled", "subtitleEnabled", "subtitleBackground", "subtitleFit",
+    static const QStringList flags{"ps5ProRtPreset", "stereoMonoStatic", "stereoMonoL1", "stereoMonoVehicles", "stereoMonoMeasure", "stereoPedMaskPreview", "stereoAfwDebug", "stereoAfwClearBeforeWarp", "stereoAfwEdgeSnap", "stereoAfwHighQuality", "stereoPdFrameGeneration", "stereoOpenXr", "stereoOpenXrVrik", "stereoSimulatedHmd", "stereoSimulatedVrik", "stereoCameraEnabled", "stereoHeadFollow", "nativeDlssEnabled", "stereoSwapEyes", "stereoNativeReversed", "stereoVisionBlack", "stereoVisionRates", "stereoVisionSwap120", "stereoVisionSwap180", "stereoVisionSwap200", "stereoVisionSwap240", "stereoVisionSwapXpand", "stereoAutoFov", "recordHevc", "recordAudio", "recordMic", "recordMicTrack", "replayEnabled", "subtitleEnabled", "subtitleBackground", "subtitleFit",
                                    "subtitleSecondLanguage", "audioForceStereo", "captureAudioMonitor", "holdCompare",
                                    "magewellLowLatency", "blackmagicNativeCapture", "captureShowAllFrameRates", "cinePillHidden", "exportStopsPlayback", "obsGameCapture", "autoResume", "fullscreenMemoryProtection", "prewarmEnhancement", "hdrFgCompatibility", "computeOnMonitorGpu", "deinterlace", "networkAutoReconnect",
                                    // 设置 → 外观 → 启动动画 / 启动音乐 / 剔除遮罩（2.1.9）
@@ -214,6 +251,12 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
                                    "biliAutoCdn", "biliDanmaku", "biliReturnAfterEnd",
                                    // 字幕：默认开；双语默认关（合并两行会改变单行位置）。
                                    "biliSubtitles", "biliSubtitlesBilingual"};
+    if(key.startsWith(QLatin1String("stereo"))) {
+        auto candidate=impl_->prefs;candidate.insert(key,value);
+        if(value.toBool()&&key==QLatin1String("stereoOpenXr"))candidate.insert("stereoSimulatedHmd",false);
+        if(value.toBool()&&key==QLatin1String("stereoSimulatedHmd"))candidate.insert("stereoOpenXr",false);
+        if(!readStereoSettings(candidate).valid())return false;
+    }
     QVariant stored;
     if (ranges.contains(key)) {
         bool ok = false; const int n = value.toInt(&ok);
@@ -222,6 +265,10 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         stored = n;
     } else if (flags.contains(key)) {
         stored = value.toBool();
+    } else if (key == QLatin1String("stereoCameraAddress")) {
+        const auto address=value.toString();const auto parts=address.split('.');if(parts.size()!=4)return false;
+        for(const auto& part:parts){bool ok=false;const auto n=part.toUInt(&ok);if(!ok||n>255)return false;}
+        stored=address;
     } else if (key == QLatin1String("biliQuality")) {
         // Bilibili module: the quality a video opens with. 0 = automatic (the best the
         // account may use, which is HDR on a video that has an HDR master).
@@ -355,6 +402,8 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
     if (impl_->prefs.value(key) == stored) return true;
     const auto previous = impl_->prefs;
     impl_->prefs[key] = stored;
+    if(stored.toBool()&&key==QLatin1String("stereoOpenXr"))impl_->prefs["stereoSimulatedHmd"]=false;
+    if(stored.toBool()&&key==QLatin1String("stereoSimulatedHmd"))impl_->prefs["stereoOpenXr"]=false;
     // 字幕底色类偏好改了就地重刷，正在播放的字幕立刻换色。
     // Repaint the running Bilibili subtitle right away when a background preference changes.
     if (key == QLatin1String("biliSubtitleBgColor") || key == QLatin1String("biliSubtitleBgAlpha"))
@@ -377,6 +426,16 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     static const QStringList replayKeys{"replayEnabled", "replaySeconds", "recordBitrateMbps", "recordFps", "recordHevc",
                                         "recordAudio", "recordMic", "recordMicDevice", "recordMicTrack"};
     if (replayKeys.contains(key)) syncReplay();
+    if(key.startsWith(QLatin1String("nativeDlss"))){
+        impl_->presentation.nativeDlss=readNativeDlssSettings(impl_->prefs);
+        impl_->engine.requestPresentation(impl_->presentation);
+        emit presentationChanged();
+    }
+    if(key.startsWith(QLatin1String("stereo"))){
+        impl_->presentation.stereo=readStereoSettings(impl_->prefs);
+        impl_->engine.requestPresentation(impl_->presentation);
+        emit presentationChanged();
+    }
     if(key==QLatin1String("hdrFgCompatibility")){
         impl_->presentation.hdrFgCompatibility=impl_->prefBool("hdrFgCompatibility",false);
         impl_->engine.requestPresentation(impl_->presentation);
@@ -678,9 +737,47 @@ bool QmlPlayerBridge::openSponsorLink(const QString& id) {
     }
     return false;
 }
+QString QmlPlayerBridge::simulatedHandStatus() const {
+    const auto s=pipeline::simulatedHands().state();const auto& p=s.pose[s.selected].position;
+    if(!s.manual)return tr("%1 · 自动摆手").arg(s.selected?tr("右手"):tr("左手"));
+    return tr("%1 · 手动保持 · X %2 / Y %3 / Z %4 cm").arg(s.selected?tr("右手"):tr("左手"))
+        .arg(p[0]*100,0,'f',1).arg(p[1]*100,0,'f',1).arg(p[2]*100,0,'f',1);
+}
+void QmlPlayerBridge::switchSimulatedHand(){pipeline::simulatedHands().toggle();emit simulatedHandsChanged();}
+void QmlPlayerBridge::resetSimulatedHand(){pipeline::simulatedHands().reset();emit simulatedHandsChanged();}
+void QmlPlayerBridge::resumeSimulatedHands(){impl_->simulatedHandInput.cancel();pipeline::simulatedHands().automatic();emit simulatedHandsChanged();}
 QObject* QmlPlayerBridge::updates() const { return updates_; }
 bool QmlPlayerBridge::eventFilter(QObject* watched, QEvent* event) {
     const auto type = event->type();
+    if((type==QEvent::ShortcutOverride||type==QEvent::KeyPress)&&qobject_cast<QWindow*>(watched)){
+        auto* key=static_cast<QKeyEvent*>(event);
+        const QObject* focus=QGuiApplication::focusObject();
+        const bool typing=focus&&(focus->inherits("QQuickTextInput")||focus->inherits("QQuickTextEdit"));
+        if(!typing&&key->key()==Qt::Key_B&&key->modifiers()==(Qt::ControlModifier|Qt::AltModifier)){
+            event->accept();
+            if(type==QEvent::KeyPress&&!key->isAutoRepeat()){
+                const bool enabled=pipeline::toggleEnvironmentPreview();
+                veyra::log::info("mono-dibr-preview",std::format("enabled={} shortcut=Ctrl+Alt+B camera=source",enabled));
+                emit notice(enabled?tr("环境表面预览：游戏原镜头、已收集贴图与远景；空白表示尚无背景。Ctrl+Alt+B 返回"):
+                                    tr("已返回正常 DIBR 画面"),false);
+            }
+            return true;
+        }
+    }
+    if(type==QEvent::ShortcutOverride||type==QEvent::KeyPress||type==QEvent::KeyRelease||type==QEvent::MouseMove||
+       type==QEvent::MouseButtonPress||type==QEvent::MouseButtonDblClick||type==QEvent::MouseButtonRelease||
+       type==QEvent::ContextMenu||type==QEvent::ApplicationDeactivate||type==QEvent::WindowDeactivate){
+    const QObject* handFocus=QGuiApplication::focusObject();
+    const bool handTyping=handFocus&&(handFocus->inherits("QQuickTextInput")||handFocus->inherits("QQuickTextEdit"));
+    const bool handEnabled=impl_->prefBool("stereoSimulatedHmd",false)&&impl_->prefBool("stereoSimulatedVrik",false)&&
+        impl_->prefBool("stereoCameraEnabled",false)&&!impl_->prefBool("stereoOpenXr",false)&&
+        impl_->prefs.value("stereoModel",0).toInt()==7&&impl_->prefs.value("stereoOutput",0).toInt()>0;
+    const auto handResult=impl_->simulatedHandInput.handle(watched,event,handEnabled,handTyping);
+    if(handResult!=SimulatedHandInput::Ignored){
+        if(handResult==SimulatedHandInput::Changed)emit simulatedHandsChanged();
+        return true;
+    }
+    }
     if (watched == impl_->gameWindow && (type == QEvent::WinIdChange ||
         (type == QEvent::PlatformSurface && static_cast<QPlatformSurfaceEvent*>(event)->surfaceEventType() ==
                                           QPlatformSurfaceEvent::SurfaceCreated))) {

@@ -21,6 +21,8 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QShortcut>
+#include "veyra/pipeline/AfwRenderDoc.h"
 #include <QSGRendererInterface>
 #include <QKeyEvent>
 #include <QTimer>
@@ -1021,6 +1023,10 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         veyra::log::error("qml", "root object is not a window");
         return 1;
     }
+    auto* captureAfw = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+F11")), window);
+    captureAfw->setContext(Qt::ApplicationShortcut);
+    captureAfw->setAutoRepeat(false);
+    QObject::connect(captureAfw, &QShortcut::activated, window, &veyra::pipeline::afwdoc::request);
     if (testSize.isValid()) window->resize(testSize);
     bridge.attachMainWindow(static_cast<qulonglong>(window->winId()));
 
@@ -1284,6 +1290,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
 }
 
 int main(int argc, char** argv) {
+    veyra::pipeline::afwdoc::initialize();
     // A child for the AMD HIP self-test (AmdHipPreflight.h): no Qt, no window and
     // no player state, only the HIP calls and their result lines on the pipe.
     if (argc >= 2 && std::strcmp(argv[1], "--amd-hip-preflight") == 0) {

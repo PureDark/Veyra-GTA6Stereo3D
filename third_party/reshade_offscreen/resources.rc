@@ -1,0 +1,4 @@
+#include "resource.h"
+IDR_COPY_PS RCDATA "copy_ps.cso"
+IDR_FULLSCREEN_VS RCDATA "fullscreen_vs.cso"
+IDR_MIPMAP_CS RCDATA "mipmap_cs_5_0.cso"

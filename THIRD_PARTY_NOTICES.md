@@ -1189,3 +1189,25 @@ Linux OBS filter work is adopted from andreanjoes PR #96 at
 validates malformed cube LUTs, clears failed LUT selections, samples LUT texel
 centres and preserves premultiplied transparency. OBS's public colour-filter
 shader was consulted for the alpha contract; no OBS DLL is bundled here.
+
+
+## Native ReShade offscreen sharpening
+
+The ReShade native FX compiler/runtime and D3D12 backend are pinned to
+7540384425d66cb95b7a1a899af533b3e49050ae (https://github.com/crosire/reshade), MIT.
+Host sources, changes and reproducible build recipe: third_party/reshade_offscreen.
+No ReShade/RenoDX add-on or injection DLL is used. The runtime has no overlay.
+
+Unmodified shaders in third_party/reshade_effects retain their original notices:
+CAS (AMD CAS port by Marty McFly/OopyDoopy), BaBa NVSharpen (Barbatos; NVIDIA NIS),
+LumaSharpen (CeeJay.dk/SweetFX), AdaptiveSharpen (bacondither, BSD-style notice),
+with an optional user-supplied Clarity effect (Ioxa, GShade variant). Source revisions and SHA256 hashes are
+in UPSTREAM.json. SweetFX-LICENSE and GShade-LICENSE.md are retained. The shader
+authors' individual terms control each shader; ReShade's MIT license does not
+relicense third-party shaders, and GShade's policy does not supply a blanket
+license for Clarity. Obtain Clarity separately from its original distributor.
+
+ReShade dependencies retain their own licenses (including fpng, JXL, stb, UTFCPP,
+SPIR-V headers and DirectX headers). Runtime package copies their available
+license texts to licenses/reshade. SDK D3Dcompiler_47.dll is Microsoft's
+redistributable, unchanged; it must support shader model 5.1.

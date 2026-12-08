@@ -1,5 +1,7 @@
 # Veyra
 
+**[GTA VI Stereo3D setup and build guide (Chinese)](GTA6Stereo3D/README.md)**
+
 <!-- veyra-creator-and-tutorials:start -->
 <p align="center">
   <strong>作者主页 / Creator</strong>：

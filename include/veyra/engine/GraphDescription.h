@@ -170,6 +170,7 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     desc.color=settings.color;
     desc.additionalColors=settings.additionalColors;
     desc.additionalColorCount=settings.additionalColorCount;
+    desc.sharpen=settings.sharpen;
     describeAntiAlias(settings,desc);
     describeBeauty(settings,desc);
     // A still picture or an export frame is judged on its own faces, never on a

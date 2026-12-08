@@ -1,10 +1,17 @@
 #pragma once
+#include "veyra/pipeline/OpenXrOutput.h"
+#include "veyra/pipeline/G6CameraChannel.h"
+#include "veyra/pipeline/G6AfwPass.h"
+#include "veyra/pipeline/PdStereoFg.h"
+#include "veyra/engine/NativeDlssSettings.h"
 #include "veyra/engine/EffectChain.h"
+#include "veyra/engine/DepthStereo.h"
 #include <optional>
 #include "veyra/engine/BackendRecovery.h"
 #include "veyra/pipeline/ColorGradeTables.h"
 #include "veyra/pipeline/ColorGradeInstance.h"
 #include "veyra/pipeline/AntiAliasPass.h"
+#include "veyra/pipeline/SharpenPass.h"
 #include "veyra/pipeline/BeautyPass.h"
 #include "veyra/beauty/FaceTracker.h"
 #include "veyra/pipeline/NrInstance.h"
@@ -51,7 +58,7 @@ struct SwsContext;
 struct NVSDK_NGX_Parameter;
 struct NVSDK_NGX_Handle;
 namespace veyra::guidance { class AmdOpticalFlow; class GpuDisOpticalFlow; }
-namespace veyra::pipeline { class VfgBackend; class VfxSrBackend; }
+namespace veyra::pipeline { class VfgBackend; class VfxSrBackend; class NativeDlssPass; }
 
 namespace veyra::gfx {
 class D3D12DeviceContext;
@@ -90,6 +97,10 @@ struct EnhanceGraphDesc {
     uint32_t workHeight = 2160;
     uint32_t videoSrQuality=0;
     uint32_t dlssSrModel=0;      // engine::EnhancementSettings::dlssSrModel (DLSS SR only)
+    bool openXr=false;
+    bool pdFrameGeneration=false;
+    unsigned pdFgBackend=1,pdFgMultiplier=2;
+    bool fullSbsOutput = false; // G6 AFW: two full-resolution eyes after the mono effects.
     bool enableSr = false;       // upscale source -> work extent (1:1 bypass otherwise)
     bool enableNr = true;
     bool nrBeforeSr = false;
@@ -198,6 +209,7 @@ struct EnhanceGraphDesc {
     uint32_t additionalColorCount=0;
     // Spatial anti-aliasing by parameter ordinal (0 = list card / first node). Only
     // instances with a step in fixedExecutionPlan run; the settings carry the values.
+    engine::SharpenSettings sharpen{};
     std::array<engine::AntiAliasSettings,engine::kMaxAntiAliasInstances> antiAlias{};
     // The anti-aliasing executor is compiled into this build (EnhanceGraph).
     static constexpr bool antiAliasExecutor=true;
@@ -292,7 +304,7 @@ struct EnhanceGraphDesc {
     // after it at source size, before any enlargement or NR.
     enum class PassSlot : uint8_t { None, Ingress, SourcePost, PreSr, PreNr, InterNr, Tail };
     static constexpr bool samePass(engine::EffectType type){
-        return type==engine::EffectType::Color||type==engine::EffectType::AntiAliasing||type==engine::EffectType::Beauty;
+        return type==engine::EffectType::Color||type==engine::EffectType::AntiAliasing||type==engine::EffectType::Beauty||type==engine::EffectType::Sharpen;
     }
     uint32_t planStepOf(engine::EffectType type,uint32_t parameter) const {
         if(!fixedExecutionPlan)return engine::kMaxChainNodes;
@@ -404,7 +416,7 @@ struct EnhanceGraphDesc {
         // Without a compiled plan (tiled full-resolution images) enabled
         // anti-aliasing instances follow the list chain: behind NR when NR
         // runs, otherwise at source size.
-        if(!fixedExecutionPlan)return antiAliasActive()&&!enableNr;
+        if(!fixedExecutionPlan)return (antiAliasActive()&&!enableNr)||(sharpen.enabled&&sharpen.position==engine::SharpenPosition::BeforeNr);
         for(uint32_t i=0;i<fixedExecutionPlan->stepCount&&i<fixedExecutionPlan->steps.size();++i)
             if(slotOfStep(i)==PassSlot::SourcePost)return true;
         return false;
@@ -420,6 +432,11 @@ struct EnhanceGraphDesc {
             // (compileChainExecutionPlan). Without NR anti-aliasing runs at source
             // size right after the input conversion.
             if(type==EffectType::Color)return PassSlot::Ingress;
+            if(type==EffectType::Sharpen){
+                if(!enableNr)return PassSlot::Tail;
+                if(sharpen.position==engine::SharpenPosition::BeforeNr)return nrBeforeSr||!enableSr?PassSlot::SourcePost:PassSlot::PreNr;
+                return nrBeforeSr?PassSlot::PreSr:PassSlot::Tail;
+            }
             if(type==EffectType::AntiAliasing&&!afterNrStep(s))return PassSlot::SourcePost;
             return nrBeforeSr?PassSlot::PreSr:PassSlot::Tail;
         }
@@ -466,6 +483,7 @@ struct EnhanceGraphDesc {
                     return "anti-aliasing parameter index/enabled mismatch";
                 if(!antiAliasExecutor)return "anti-aliasing is not available in this build";
             }
+            if(step.type==EffectType::Sharpen&&(step.parameterIndex!=0||!sharpen.enabled))return "sharpening parameter/enabled mismatch";
             if(step.type==EffectType::Beauty){
                 if(step.parameterIndex>=beauty.size()||!beauty[step.parameterIndex].enabled)
                     return "beauty parameter index/enabled mismatch";
@@ -479,7 +497,7 @@ struct EnhanceGraphDesc {
                 // List mode: anti-aliasing without NR runs at source size first; the
                 // beauty group and, with NR, anti-aliasing follow the whole NR group
                 // (with its protection). Node slots below.
-                if(step.type==EffectType::AntiAliasing||step.type==EffectType::Beauty)
+                if(step.type==EffectType::AntiAliasing||step.type==EffectType::Beauty||step.type==EffectType::Sharpen)
                     rank=passSlot==PassSlot::SourcePost?0:int(EffectType::Protection);
             }
             if(nrBeforeSr){
@@ -488,6 +506,9 @@ struct EnhanceGraphDesc {
                 if(step.type==EffectType::SuperResolution)rank=3;
                 // Right after the NR group.
                 if((step.type==EffectType::Beauty||(step.type==EffectType::AntiAliasing&&passSlot!=PassSlot::SourcePost))&&!runtimeNodeOrder)rank=2;
+            }
+            if(step.type==EffectType::Sharpen&&!runtimeNodeOrder){
+                rank=passSlot==PassSlot::SourcePost?0:passSlot==PassSlot::PreNr?2:nrBeforeSr?2:3;
             }
             if(runtimeNodeOrder){
                 if(step.type==EffectType::Protection&&interProtection)rank=nrBeforeSr?1:2;
@@ -678,6 +699,7 @@ public:
 
     struct Metrics {
         uint64_t nrEvaluateCount = 0;
+        uint64_t stereoDepthEvaluations = 0;
         uint64_t pausedNrResidualReuses = 0;
         uint64_t srEvaluateCount = 0;
         uint64_t nvofExecuteCount = 0;
@@ -697,6 +719,9 @@ public:
     uint32_t sourceWidth() const { return srcW_; }
     uint32_t sourceHeight() const { return srcH_; }
     uint32_t workWidth() const { return workW_; }
+    uint32_t outputWidth() const { return workW_*(desc_.fullSbsOutput?2u:1u); }
+    uint32_t outputHeight() const { return workH_; }
+    bool fullSbsOutput() const { return desc_.fullSbsOutput; }
     uint32_t workHeight() const { return workH_; }
     uint32_t nrWidth() const {return nrW_;}
     uint32_t nrLayerCount() const {return uint32_t(nrInstances_.size());}
@@ -781,7 +806,7 @@ public:
     // Requested output multiplier (2 = one generated frame). Consumed by the
     // present sink so the XeSS provider knows how many frames to generate.
     uint32_t fgMultiplier() const { return desc_.fgMultiplier; }
-    ID3D12Resource* presentMotion(uint32_t slot) const { return presentMotion_[slot%2].Get(); }
+    ID3D12Resource* presentMotion(uint32_t slot) const { return monoDibrFgDisabled_?nullptr:presentMotion_[slot%2].Get(); }
     ID3D12Resource* presentDepth() const { return depthTex_.Get(); }
     bool presentMotionValid(uint32_t slot) const { return presentMotionValid_[slot%2]; }
     uint64_t motionPreviousSource(uint32_t slot) const { return motionPreviousSource_[slot%2]; }
@@ -789,6 +814,23 @@ public:
     bool usesComputeQueue() const;
 
     // Present-side access to the produced frame slots (probe sink path).
+    void setStereo(engine::StereoSettings settings) {
+        // Both displays use the same FG input; switching lenses must not reseed the provider.
+        settings.output=settings.output?1u:0u;
+        requestedStereo_=settings;
+    }
+    void setNativeDlss(engine::NativeDlssSettings s) { requestedNativeDlss_=s; }
+    uint64_t nativeDlssEvaluations() const;
+    double pdBasePairRate() const{return pdFg_?pdFg_->baseRate():0;}
+    int ps5DataMode()const;
+    std::wstring ps5DataStatus()const;
+    std::wstring openXrStatus()const;
+    const wchar_t* pdFrameGenerationStatus()const{return pdInputStatus_?pdInputStatus_:(pdFg_?pdFg_->status():L"等待游戏数据模式");}
+    std::array<uint32_t,4> nativeDlssExtents() const;
+    ID3D12Resource* nativeDlssDiagnosticState() const;
+    ID3D12Resource* nativeUiColor() const;
+    bool packedStereo(unsigned slot) const { return packedParity_[slot%2]; }
+    const std::wstring& stereoError() const { return stereoError_; }
     ID3D12Resource* videoFrameResource(uint32_t slot) const;
     ID3D12Resource* generatedFrameResource(uint32_t slot) const;
     // Guidance outputs (quality statistics; diagnostic readback only).
@@ -869,7 +911,7 @@ public:
     // setNrEnabled also refreshes the section-5 blit SRV (slot 2) so the
     // videoFrame source follows workRgba (NR off) or finalRgba (NR on).
     void setNrEnabled(bool on);
-    void setFgEnabled(bool on) { fgEnabled_ = on && !desc_.stillImage; }
+    void setFgEnabled(bool on) { fgEnabled_ = on && !desc_.stillImage && !desc_.pdFrameGeneration; }
     bool fgCreated() const;
     bool vfgFastReady() const;
     engine::FailedBackend failedBackend() const { return failedBackend_; }
@@ -1065,6 +1107,9 @@ private:
     bool dispatchSlotPasses(ID3D12GraphicsCommandList* list,const std::vector<SlotPass>& passes,unsigned slot,
                             const char* where,bool log,bool reset);
     // Indexed by anti-aliasing parameter ordinal, like the node Color instances.
+    bool createSharpen(uint32_t width,uint32_t height);
+    std::unique_ptr<SharpenPass> sharpenPass_;
+    ComPtr<ID3D12Resource> sharpenOutput_;
     std::array<std::unique_ptr<AntiAliasPass>,engine::kMaxAntiAliasInstances> antiAliasPasses_{};
     std::array<ComPtr<ID3D12Resource>,engine::kMaxAntiAliasInstances> antiAliasOutputs_{};
     bool createAntiAlias(uint32_t parameter,uint32_t width,uint32_t height);
@@ -1226,6 +1271,38 @@ private:
     std::vector<double> lumaHistogram_=std::vector<double>(256,0.0);
     pipeline::ColorDescription lastSourceColor_{};
     double prevPtsMs_ = -1.0;
+    engine::StereoSettings requestedStereo_{}, activeStereo_{};
+    std::unique_ptr<engine::DepthStereo> stereoProjector_;
+    std::wstring stereoError_;
+    std::array<bool,2> packedParity_{},afwPackedParity_{};
+    std::array<ComPtr<ID3D12Resource>,2> fullSbsFrames_;
+    ComPtr<ID3D12Resource> fullSbsZeroMotion_,fullSbsDepth_;
+    ComputePass fullSbsCopy_, g6PedPreview_;
+    bool recordG6PedPreview(ID3D12GraphicsCommandList*, unsigned parity, ID3D12Resource* mask,
+                            ID3D12Resource* target, unsigned layout, uint32_t cameraCrc);
+    ID3D12Resource* monoFrameResource(uint32_t slot) const;
+    ID3D12Resource* fgFrameResource(uint32_t slot) const { return desc_.fullSbsOutput?fullSbsFrames_[slot].Get():videoFrame_[slot].Get(); }
+    ID3D12Resource* fgZeroMotion() const { return desc_.fullSbsOutput?fullSbsZeroMotion_.Get():nrZeroMotion_.Get(); }
+    ID3D12Resource* fgDepth() const { return desc_.fullSbsOutput?fullSbsDepth_.Get():depthTex_.Get(); }
+    bool prepareStereo(engine::StereoSettings);
+    bool ensureGameNgxCore();
+    bool prepareNativeDlss(bool enabled,bool needGuides);
+    engine::NativeDlssSettings requestedNativeDlss_{},activeNativeDlss_{};
+    std::unique_ptr<NativeDlssPass> nativeDlss_;
+    std::shared_ptr<OpenXrOutput> xrOutput_;
+    std::unique_ptr<g6::CameraChannel> cameraChannel_;
+    std::string cameraEndpoint_;
+    uint32_t cameraSettingsVersion_=0;
+    std::optional<engine::StereoSettings> cameraLastSettings_;
+    std::optional<g6a_frame> cameraFacts_,monoCameraFacts_;
+    std::optional<XrCameraPair> monoXrViews_;
+    bool monoDibrFgDisabled_=false;
+    std::unique_ptr<G6AfwPass> afwPass_;
+    std::unique_ptr<PdStereoFg> pdFg_;
+    bool pdFgReady_=false;
+    const wchar_t* pdInputStatus_=nullptr;
+    bool afwUnavailable_=false;
+    engine::DepthStereo* nativeDecoder_=nullptr;
     bool prevValid_ = false;
     bool fgHistorySkipped_ = false;
     Metrics metrics_{};
