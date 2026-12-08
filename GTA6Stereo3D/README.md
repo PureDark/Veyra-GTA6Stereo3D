@@ -22,15 +22,17 @@
 cmake --preset x64-release `
   -DCMAKE_PREFIX_PATH=C:/deps/Qt/6.9.3/msvc2022_64 `
   -DVEYRA_FFMPEG_ROOT=C:/deps/ffmpeg `
+  -DVEYRA_ENABLE_LIBDOVI=OFF `
   -DVEYRA_NVENC_HEADERS_ROOT=C:/deps/nv-codec-headers `
   -DVEYRA_DLSS_SDK_ROOT=C:/deps/DLSS-310.7 `
+  -DVEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON `
   -DVEYRA_AFW_ROOT=C:/deps/PDAFWPlugin `
   -DVEYRA_AFW_GLM=C:/deps/glm/include `
   -DVEYRA_PD_FG_ROOT=C:/deps/PDFrameGenVR
 cmake --build --preset x64-release --target veyra_qml_ui --parallel 2
 ```
 
-- FFmpeg 需要 `include`、`lib`、`bin` 及本配置启用的滤镜库。NVENC 头文件使用 n13.0.19.0。AFW 根目录需含 `src/PDAFWPlugin.h`，帧生成根目录需含 `include/PDFrameGenVR_NGX.h` 和同套 ABI 头文件。两者是独立项目，需自行提供与运行时匹配的开发文件。
+- FFmpeg 需要 `include`、`lib`、`bin` 及本配置启用的滤镜库。示例关闭用于 Dolby Vision 媒体的 libdovi。需要此功能时启用 `VEYRA_ENABLE_LIBDOVI`，并将 `VEYRA_LIBDOVI_ROOT` 指向带头文件、导入库及 DLL 的安装目录。NVENC 头文件使用 n13.0.19.0。AFW 根目录需含 `src/PDAFWPlugin.h`，帧生成根目录需含 `include/PDFrameGenVR_NGX.h` 和同套 ABI 头文件。两者是独立项目，需自行提供与运行时匹配的开发文件。
 - 编译 OpenXR 输出时，安装 OpenXR SDK 和 loader。若 CMake 未找到它们，显式传入 `VEYRA_OPENXR_INCLUDE` 和 `VEYRA_OPENXR_IMPORT`。LeiaSR 需要另设 `VEYRA_SRLIB_ROOT`。实验性 DLSS NR 通过 `VEYRA_ENABLE_EXPERIMENTAL_DLSSNR=ON` 启用，并使用对应的 NGX SDK 和运行库。
 - 将同版本 Qt、FFmpeg 和所用功能的运行库放在播放器可加载的位置。可在 Qt 环境执行下列命令部署 Qt，再将 FFmpeg 的 DLL 放在 EXE 旁。使用 AFW 时将 `PDAFWPlugin.dll` 放在 EXE 旁，立体插帧使用 `PDFrameGenVR.dll`。OpenXR 还需要可加载的 `openxr_loader.dll`。
 
